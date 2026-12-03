@@ -30,7 +30,13 @@ Further user decisions (D33, after review round 3):
 Physics review: round 1 FLAG; round 2 PASS with three corrections, all applied; round 3 (point A test)
 FLAG on two statements of the point A section (one circular [H], one misattributed [I]) and three stale
 entries. All are corrected below; the numbers were confirmed. Round 4 (authorised by the user, D33 item
-7) on the common-interval update.
+7): **FLAG**, one item. The refusal of the "different ℓ ranges" label is confirmed (frame weighting does
+not change the spread: 0.216–0.242 %; at a single ℓ the law-to-law spread is 0.10–0.48 %, median
+0.26 %). But the [D] "below the estimator floor, so not a resolvable law-to-law difference of G∞"
+contradicts the test: at a common ℓ the C′ error that makes up the 0.43 % floor cancels, so the
+applicable floor is the 0.08 % solver floor and the spread (≈ 0.1 % in P at the same compliance) is
+above it. That statement conflicts with D33 item 4 (estimator floor in G5 for law-to-law G∞) and is left
+unchanged for the user's decision. **Not merged** (a FLAG other than the documented open [H]).
 
 ## Statement (one paragraph)
 
