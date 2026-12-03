@@ -16,10 +16,21 @@ The job stopped once without merge (PHYSICS_GATES §3.6, review point A). The us
    planned D16 floor.
 3. `TSLID_ARCHIVE` is not set: MANIFEST.tsv stays as is (open item).
 
+Further user decisions (D33, after review round 3):
+4. Common-interval check of the spread, and an explicit estimator floor for G∞ used in G5
+   (§ Common-interval test). Result: the spread is **unchanged** on a common ℓ_inv interval
+   (0.216 % vs 0.209 %). It is below the estimator floor (0.43 %), but the common-interval test rules
+   out the "different ℓ ranges" mechanism, so that label is **not** applied (see the section). The
+   spread stays an open [H].
+5. Matched pairs: the request's [H] (same G0(ℓ_inv) within the floor) is refuted. Recorded as a finding
+   (§ Matched pairs).
+6. The a ≥ 54 mm method ratio stays an open item, not investigated.
+7. A fourth review round is authorised as an exception to the two-round limit.
+
 Physics review: round 1 FLAG; round 2 PASS with three corrections, all applied; round 3 (point A test)
 FLAG on two statements of the point A section (one circular [H], one misattributed [I]) and three stale
-entries. All are corrected below; the numbers were confirmed. **Not merged**: a FLAG in round 3 exceeds
-the two-round limit of run-task, so the merge waits for the user.
+entries. All are corrected below; the numbers were confirmed. Round 4 (authorised by the user, D33 item
+7) on the common-interval update.
 
 ## Statement (one paragraph)
 
@@ -30,9 +41,13 @@ p10–p90 range within a record is ≤ 0.27 %, and the matched pairs differ by �
 cannot represent (load applied at the top of a rotating 15.4 mm leg). The method applied to the elastic
 NLGEOM specimen overestimates the elastic G by a factor 1.0050 (±1e-4 across laws) along the records'
 steady paths. Removing that factor leaves −0.07 … +0.14 %.
-[H] The remaining law-to-law spread (0.21 %, above the 0.08 % floor) rises with ℓ_cz/H. It is
-attributed to a finite-zone bias of the LEFM estimator, which is not demonstrated. The NLGEOM factor is
-the same for every law, so it cannot explain the spread.
+[D] The remaining law-to-law spread (0.21 %) rises with ℓ_cz/H. It is above the 0.08 % solver floor but
+below the 0.43 % estimator floor for G∞ (C′ accuracy 0.35 % rms + 0.08 %; § Common-interval test), so it
+is not a resolvable law-to-law difference of G∞. It persists unchanged (0.216 %) when every law is
+evaluated over the same ℓ_inv interval, where the C′ error is common to all laws.
+[H] Its mechanism is open. Tested and rejected: the NLGEOM factor (the same for every law), the
+non-steady zone in the 1/r form (predicts 2.4 %, observed 0.21 %) and the sampling of different ℓ
+ranges (common-interval test).
 [D] The energy balance does not determine σ_c or α. Its outputs are G_c (plateau) and functions of the
 peak point (P_peak, u_peak) of the record:
 - G0(a0)/G_c = 0.63–0.97 (±≈1 % from C′ at the table end, a0 = 18): the initiation estimate at the
@@ -90,7 +105,7 @@ n_inc and delta.
 | C′ vs central difference of the table (interior nodes) | pick smaller | fit rms 2.0 %, max 9.2 %; **pchip rms 0.35 %, max 0.71 % → pchip** [D]. The CD reference's own truncation is 0.03–0.26 %. Fit vs pchip, dense: rms 3.0 %, max 17.5 % |
 | G3/E6 independent check (dissipation rate vs a_tip) | 2 % | 0.9789–0.9997 [D] (= S4a E6, `as_s21_a7` −2.1 %, D27) |
 | G4 plateau G∞ = G_c | ~1–2 % [H] | +0.40 … +0.66 % (linear); −0.07 … +0.14 % after the NLGEOM factor; −0.10 … +0.13 % (large-displacement variant) [D] |
-| G5 plateau vs floor (2 × 0.04 % in G) | — | offset above floor: the mean ≈ 0.5 % explained by NLGEOM, the law-dependent 0.21 % spread not explained (open [H], § Unexpected 1, § Point A test); pair differences ≤ 0.06 % below floor [D] |
+| G5 plateau vs floor (solver 2 × 0.04 % in G; estimator 0.43 % rms-based / 0.79 % max-based, D33) | — | offset above both floors: the mean ≈ 0.5 % explained by NLGEOM. The law-dependent 0.21 % spread is above the solver floor, below the estimator floor; mechanism open [H] (§ Unexpected 1, § Point A test, § Common-interval test). Pair differences ≤ 0.06 % below both floors [D] |
 | ABAQUS vs tslid.fe records | ≤ 1e-3 [H] | plateau 1.7e-4, G0(a0) 1.6e-4, G0(ℓ_inv) 3.0e-4, ℓ_peak 2.1e-3 mm, Δℓ_eff 0.017 mm [D] |
 | inversion out of range | report | steady range 0 frames; analysis window 38–93 (ABAQUS) / 41–96 (tslid) frames per record below C(18), all before the peak; 0 above C(66) inside the window, but 106–147 frames per record above C(66) after it (end-of-ligament failure; outside every estimator) [D] |
 | sensitivity of the plateau to the C′ representation (not-a-knot spline instead of pchip) | — | ≤ 1.5e-4 [D] (`scripts/inverse/i0_sensitivity.py` → `i0_sensitivity.csv`, as the two rows below) |
@@ -126,14 +141,12 @@ n_inc and delta.
 **Open items.**
 - `TSLID_ARCHIVE` is not set (D33 item 3): the scratch outputs are listed in `MANIFEST.tsv` with
   checksums but not archived (user to set the Depot path, DATA_POLICY).
-- How to read the request's [H] "matched pairs give the same outputs within the floor" for G0(ℓ_inv):
-  12/12 pairs exceed the D16 floor and 8/12 the peak-picking floor (§ Matched pairs). Not resolved by
-  D33 (which only accepts the peak-picking floor as a diagnostic); user/Web.
 - The E6 steady range by the broken tip (D27): see Unexpected 2.
-- The law-to-law spread of the corrected plateau (0.21 %): open [H]. Not the non-steady zone in the 1/r
-  form (§ Point A test).
+- The law-to-law spread of the corrected plateau (0.21 %, below the estimator floor): mechanism open
+  [H]. Not the non-steady zone in the 1/r form (§ Point A test), not the sampling of different ℓ ranges
+  (§ Common-interval test).
 - The method/elastic ratio leaves [1, 1.014] for a ≥ 54 mm (0.968–1.008 over a = 54–64, u ≤ 1.6).
-  Not investigated: near the end of the ligament (≤ 22 mm left), partly inside the steady range
+  Open, not investigated (D33 item 6): near the end of the ligament (≤ 22 mm left), partly inside the steady range
   (a_tip ≤ 61.2). The steady-path median (1.005) uses it there.
 
 ## The table (I0.3) — ABAQUS truths, ordered by ℓ_cz/H
@@ -211,8 +224,15 @@ Floor in G: 0.08 % (2 × 0.04 % in P, D16). For G0(ℓ_inv), also the ±1-increm
 - [D] Plateau: every pair differs by ≤ 0.059 %, below the 0.08 % floor. [H] confirmed.
 - [D] G0(a0) = P_peak² C′(a0)/(2W) differs by (1 + ΔP_peak)² − 1 ≈ 2ΔP_peak, so it is above the 0.08 %
   floor whenever ΔP_peak > 0.04 %, which holds for all twelve pairs.
-- [D] G0(ℓ_inv) exceeds the D16 floor in 12 of 12 pairs and the peak-picking floor in 8 of 12. The largest differences are where one member
-  has a long tail (α ≥ 3 at σ_c 40) and the other α ≤ 0: 2.3–6.3 %.
+- [D] G0(ℓ_inv) exceeds the D16 floor in 12 of 12 pairs, the estimator floor in 10 of 12 (0.43 %) or
+  8 of 12 (0.79 %), and the peak-picking floor in 8 of 12. The largest differences are where one member
+  has a long tail (α ≥ 3 at σ_c 40) and the other α ≤ 0: 2.3–6.3 %. The four pairs within the 0.79 % and
+  peak-picking floors are the near-sharp ones (sw_s45/as_s40_am1p5 0.37 %, sw_s50/as_s40_am3 0.25 %,
+  sw_s55/sw_s58 0.46 %) and as_s40_a5/as_s40_a7 (0.65 %); only the first two are within 0.43 %.
+- **Finding (D33 item 5): the request's [H] "matched pairs give the same G0(ℓ_inv) within the floor" is
+  refuted** [D] for 8 of 12 pairs against every floor. [I] The energy balance separates these pairs
+  through u_peak (the peak compliance, already in the raw record) and maps it to an effective crack
+  length. It does not map it to σ_c or α: that needs the cohesive model.
 
 ## Unexpected results
 
@@ -247,8 +267,9 @@ Floor in G: 0.08 % (2 × 0.04 % in P, D16). For G0(ℓ_inv), also the ±1-increm
        (`results/phase1b_alpha/README.md`).
      - Matched pairs differ by ≤ 0.06 % in the plateau. The cause of the spread stays an open [H].
      - This above-floor result is not explained (PHYSICS_GATES §3.6). The non-steady-zone mechanism
-       was tested on the user's request and does not reproduce it (§ Point A test). It is kept as an
-       open [H] (D33).
+       was tested on the user's request and does not reproduce it (§ Point A test). Sampling of
+       different ℓ ranges is ruled out (§ Common-interval test). The spread is below the estimator
+       floor (0.43 %). It is kept as an open [H] (D33).
 2. **The independent dissipation check is below 1 for long zones** (0.979 at `as_s21_a7`). The
    request expected both G∞ and the dissipation rate to equal G_c.
    - Over the steady range the zone shortens: dℓ_cz/da_tip = −0.001 … −0.028.
@@ -259,7 +280,7 @@ Floor in G: 0.08 % (2 × 0.04 % in P, D16). For G0(ℓ_inv), also the ±1-increm
    - So the G∞ vs dissipation-rate comparison disagrees by 0.4–2.8 %. The disagreement comes from the
      check's reference point and from the NLGEOM factor (item 1), not from the compliance calibration.
 3. **Matched-peak pairs are distinguished by G0(ℓ_inv)** (0.25–6.3 %). The request expected [H] that
-   they are not.
+   they are not; that [H] is refuted (D33 item 5, § Matched pairs).
    - Against the planned D16 floor (0.08 %), all 12 pairs differ.
    - Against the ±1-increment peak-picking floor (added after the first analysis run, see Deviations),
      8 of 12 differ.
@@ -319,6 +340,43 @@ Results [D]:
 - The 1/r form overstates the effect roughly tenfold. [I] Zone shortening changes how fast a_tip and
   ℓ_inv advance, but the energy-release estimate does not scale with that rate ratio.
 
+## Common-interval test — plateau over one ℓ_inv interval (D33 item 4, existing outputs only)
+
+Script `scripts/inverse/i0_common.py` → `i0_common.csv`. For each solver, [ℓ1, ℓ2] is the
+intersection of the 21 laws' steady ranges in ℓ_inv (steady frames, flag 0). The plateau is the median
+of G∞/G_c over the steady frames with ℓ_inv in [ℓ1, ℓ2], divided frame by frame by the NLGEOM ratio (as
+the full-range corrected plateau).
+
+**Estimator floor for G∞ (D33)** [D]: C′ accuracy of the pchip against the central difference of the
+table, 0.35 % rms / 0.71 % max (§ Verification), on top of the 0.08 % solver floor: **0.43 %
+(rms-based) / 0.79 % (max-based)**. G5 uses it for law-to-law comparisons of G∞. [I] This floor is
+conservative when the compared values are taken at the same ℓ: a C′(ℓ) error then multiplies every
+law's G∞ by the same factor. It is the relevant floor when the ℓ ranges differ (and for G0(ℓ_inv) of
+pairs, whose ℓ_peak differ by up to 0.75 mm). The central-difference reference itself carries a
+truncation of 0.03–0.26 %.
+
+Results [D] (ABAQUS; tslid.fe agree to ≤ 1e-4):
+- Common interval ℓ_inv ∈ [34.70, 57.86] mm (both ends set by `as_s21_a7`);
+  365–465 frames per law. The steady ranges start at 23.3–34.7 mm.
+- Corrected plateau over the common interval: 0.99920–1.00136, **spread 0.216 %** (each law's own
+  range: 0.209 %; uncorrected: 0.231 %). Per law it changes by ≤ 9e-5. It still rises with ℓ_cz/H
+  (correlation 0.95).
+- The spread is below the estimator floor (0.43 %) and above the solver floor (0.08 %).
+
+Decision rule (user): if the common-interval spread falls within the estimator floor, label the 0.21 %
+spread [D] "estimator (calibration-slope) error sampled over different ℓ ranges, not a physical effect";
+otherwise keep it as an open [H].
+- The literal condition holds (0.216 % < 0.43 %). **The label is not applied**, because this
+  computation contradicts it. Over a common ℓ interval the calibration-slope error is the same for every
+  law, and if the spread came from sampling different ℓ ranges it would shrink there. It does not
+  (0.209 % → 0.216 %).
+- Recorded instead [D]: the 0.21 % spread is below the estimator floor, so it is **not a resolvable
+  law-to-law difference of G∞**. It is not caused by the different ℓ ranges.
+- [H] Its mechanism stays open. Tested and rejected: the NLGEOM factor, the non-steady zone in the 1/r
+  form (predicts 2.4 %, observed 0.21 %) and different ℓ ranges. Not ruled out: the σ_c/α dependence of
+  post-peak P (§ Unexpected 1).
+- This departs from the literal wording of user decision 1 and is reported to the user.
+
 ## Deviations from the plan (logged after the review, round 1)
 
 1. **Calibration level.**
@@ -356,10 +414,10 @@ Results [D]:
 | G2 | no new law. The calibration interface is elastic (K0 only, no damage card); E2 is not involved |
 | G3 | dissipation rates as S4a/E6. The calibration's elastic energy is consistent (P = dU/du to ≤ 1.7e-3) |
 | G4 | the plateau recovers G_c. Mean +0.5 % offset explained (NLGEOM); law-dependent 0.21 % spread [H], not explained (Unexpected 1). σ_c and α change the plateau by ≤ 0.06 % (below floor) |
-| G5 | every comparison is stated against the 0.08 % floor in G and, for G0(ℓ_inv), the peak-picking floor |
+| G5 | every comparison is stated against the 0.08 % solver floor in G; law-to-law comparisons of G∞ also against the estimator floor 0.43 % / 0.79 % (D33); for G0(ℓ_inv), also the peak-picking floor |
 | G6 | a_tip, ℓ_cz and Δℓ_eff are labelled simulation-only and appear in no estimator |
 | G7 | not applicable (no derivatives, no inversion loop) |
-| G8 | labels throughout. [H] results: plateau = G_c ✓ (after NLGEOM); G0(a0) < 1, → 1 as ℓ_cz → 0 ✓ (not strictly monotone); G0(ℓ_inv) closer to G_c ✓; Δℓ_eff > 0 ✓ but not ∝ ℓ_cz (0.12–0.77 ℓ_cz, depends on α); pairs equal ✗ for G0: G0(a0) 12/12 and G0(ℓ_inv) 12/12 above the D16 floor (Unexpected 3); linearity ≤ 1e-4 ✓ at u = 1e-4, ✗ at 0.01 mm (first-order NLGEOM) |
+| G8 | labels throughout. [H] results: plateau = G_c ✓ (after NLGEOM); G0(a0) < 1, → 1 as ℓ_cz → 0 ✓ (not strictly monotone); G0(ℓ_inv) closer to G_c ✓; Δℓ_eff > 0 ✓ but not ∝ ℓ_cz (0.12–0.77 ℓ_cz, depends on α); pairs equal ✗ for G0: G0(a0) 12/12 and G0(ℓ_inv) 12/12 above the D16 floor, G0(ℓ_inv) 8/12 above every floor; [H] refuted (D33, Unexpected 3); linearity ≤ 1e-4 ✓ at u = 1e-4, ✗ at 0.01 mm (first-order NLGEOM) |
 
 ## Files
 
@@ -372,6 +430,7 @@ Results [D]:
 | `nl_elastic.csv` | G_NL, stencil factor, the method applied to the elastic runs (ℓ_inv − a, G_method/G_NL) |
 | `i0_records.csv` | one row per (solver, record): every quantity above, flags, floors |
 | `i0_pointA.csv` | point A test: r, 1/r, dissipation rates against ℓ_inv, a_tip and ℓ_LD (`i0_pointA.py`) |
+| `i0_common.csv` | common-interval plateau per law, both solvers (`i0_common.py`) |
 | `i0_sensitivity.csv` | C′-representation and ℓ_LD < 54 sensitivities, out-of-range counts (`i0_sensitivity.py`) |
 | `i0_table.csv`, `i0_pairs.csv` | the I0.3 table, the matched pairs (both solvers) |
 | `i0.pdf/png`, `i0_nl_elastic.pdf/png` | figures |
