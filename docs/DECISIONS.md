@@ -521,3 +521,9 @@ D36 I1e. Workflow: `docs/requests/WORKFLOW.md`.
 
 **Licence.** Deferred to the public release.
 Status: **agreed**.
+
+## 2026-12-03 — D32a: Negishi–GitHub direct access via deploy key
+D32a: Negishi–GitHub direct access via deploy key; bare-repo/Bell relay retired.
+The Negishi clone pushes to and pulls from GitHub directly (repo-scoped deploy key with write
+access); GitHub `main` is the only source of truth. The scratch bare repo stays on disk, unused.
+Status: **agreed**.

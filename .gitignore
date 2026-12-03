@@ -32,7 +32,6 @@ results/raw/
 fe_tests_*.out
 
 # D32 data policy: large outputs live on scratch/Depot, tracked by MANIFEST.tsv
-*.h5
 *.hdf5
 *.vtu
 *.pvd

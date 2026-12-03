@@ -75,15 +75,14 @@ Fracture constitutive law = the interface traction–separation law (D32). Macro
     installed on Negishi; an unchanged re-run gave identical results on 2025 and 2026.
   - SLURM account / partition: `--account=tomar --partition=cpu` (64 cores)
   - Scratch root: `/scratch/negishi/basu56/`; runs in `tslid_runs/<study>/`; Negishi clone
-    `/scratch/negishi/basu56/Extract_Cohesive_Law_Tpeel_Geometry` (pulls from the bare repo
-    `repo/Extract_Cohesive_Law_Tpeel_Geometry.git`). GitHub-connected clone:
-    `/scratch/bell/basu56/Extract_Cohesive_Law_Tpeel_Geometry` (remotes `origin` = GitHub,
-    `negishi` = bare repo). Workflow: commit on Bell → push origin + negishi → `git pull` on Negishi.
+    `/scratch/negishi/basu56/Extract_Cohesive_Law_Tpeel_Geometry` (`origin` = GitHub; pulls
+    and pushes directly). **GitHub `main` is the only source of truth** (D32a).
   - Submit from the Negishi repo root (scripts find the repo via `SLURM_SUBMIT_DIR`); batch
     scripts use `#!/bin/bash -l` so `module` works.
-  - GitHub access: SSH only (`git@github.com:...`). HTTPS has no credentials, and Negishi
-    has no GitHub key: push from Bell, and sync Negishi through a bare repo on Negishi
-    scratch (same pattern as `TPeel_cohesive_zone`)
+  - GitHub access: SSH only (`git@github.com:...`). Negishi pushes to GitHub directly with a
+    repo-scoped deploy key with write access (`~/.ssh/github_tslid`, `~/.ssh/config` Host
+    github.com) (D32a). The scratch bare repo (`/scratch/negishi/basu56/repo/Extract_Cohesive_Law_Tpeel_Geometry.git`)
+    and the Bell relay are retired: keep the bare repo on disk, do not delete it, do not use it.
   - Licence: shared ECN FlexNet; in practice ~12 concurrent 1-cpu Standard jobs, the rest queue ("license request queued")
   - Cost reference: ~15 min per fracture run (campaign03 decks)
 

@@ -6,7 +6,7 @@
 # heavy work is submitted by Claude Code with sbatch, never run on the login node.
 set -euo pipefail
 JOB=${1:?job name, e.g. i0}; REQ=${2:?request file under docs/requests/}
-REPO=${TSLID_REPO:-$HOME/Extract_Cohesive_Law_Tpeel_Geometry}
+REPO=${TSLID_REPO:-/scratch/negishi/basu56/Extract_Cohesive_Law_Tpeel_Geometry}
 WT=$(dirname "$REPO")/tslid-$JOB
 BRANCH=$JOB
 
@@ -14,7 +14,10 @@ cd "$REPO"
 if [ -n "$(git status --porcelain)" ]; then
   echo "Main clone $REPO has uncommitted changes; resolve them first." >&2; exit 1
 fi
-git checkout -q main && git pull -q --ff-only origin main
+if ! git fetch -q origin; then
+  echo "git fetch origin failed (GitHub unreachable or deploy key ~/.ssh/github_tslid not accepted); stopping." >&2; exit 1
+fi
+git checkout -q main && git merge -q --ff-only origin/main
 [ -f "$REQ" ] || { echo "Request $REQ not on main; push it from the local clone first." >&2; exit 1; }
 
 if [ ! -d "$WT" ]; then
