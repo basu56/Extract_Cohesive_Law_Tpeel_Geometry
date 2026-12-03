@@ -15,6 +15,7 @@ scales exactly with s). Labels: [D] demonstrated, [H] hypothesis, [I] interpreta
 | `i1a.png/.pdf` | J against accepted iterate, every start, 4 cases × 2 windows |
 | `i1a_bias.png/.pdf` | measured vs predicted bias in units of the CRB sd at s = 1e-3 P_peak, grey band = ±20 % gate |
 | `i1a_cost.txt` | core-hours of the array |
+| `i1a_jscan.csv` | D37 (4) J-scan at the stalled end point `as_s40_a7` prepeak s1: J grid, quadratic-fit residual, second differences, cutbacks, adaptive vs replayed schedule |
 | `i1a_logs/` | the per-start iterate logs (JSON) and truth Jacobians (NPZ) that every table is computed from (1.3 MB; copy of `/scratch/negishi/basu56/tslid_runs/inverse_I1a/`), and the `*_hat_source.json` of the energy runs |
 
 Reproduce: `uv run --locked --extra fe python scripts/inverse/i1a_analysis.py results/inverse/I1_parametric/i1a_logs results/inverse/I1_parametric`
@@ -23,31 +24,122 @@ Energy runs: `scripts/inverse/i1a_energy.py build …` (8 decks) → `scripts/in
 (SLURM 47039548) → `scripts/inverse/i1a_energy.py check …`; outputs in
 `/scratch/negishi/basu56/tslid_runs/i1/i1a_energy/`.
 
-## Settings that need the user's decision (review round 1 FLAG; STOP item)
+## Settings — user decisions D37 (2026-12-03, on the I1a review)
 
-- **Optimizer search box — a D9 bound change without approval (PHYSICS_GATES §2).** σ_c ∈ [10, 60]
-  MPa, **G_c ∈ [0.1, 0.8] N/mm**, α ∈ [−5, 10] (`gauss_newton.default_bounds`, set by the earlier
-  session). The request says "Bounds follow D9"; D9's agreed G_c range is [0.1, 0.4], with the truth
-  G_c = 0.4 on its upper edge, so the box was widened to keep the truth interior. **It did act on the
-  results** [D]: 396 of 1182 iterates have G_c > 0.4; LHS starts s4, s6, s7 begin at G_c 0.551, 0.740,
-  0.447; 6 of the 8 best θ̂ have G_c > 0.4 (by 1e-6 – 7e-4 relative). With D9's box those θ̂ would
-  sit on the bound, so the measured bias (and the gate) depend on this choice. (An earlier draft of
-  this README said G_c "never reached either bound… did not act on any result"; that was wrong: no
-  iterate touched 0.1 or 0.8, but many were outside D9.)
-- **σ_c lower bound.** A constant 10 MPa, not D12's G_c-dependent bound (10.5 / 16.6 / 21.0 MPa at
-  G_c 0.1 / 0.25 / 0.4). Starts s2, s4, s6 lie below the D12 bound.
-- **E2 (D10) handling = projection.** `Bounds.project` moves an inadmissible point onto
-  φ_e = ½ − 1e-9 by lowering σ_c (and raising G_c if σ_c would leave the box). This is neither
-  "reject" (G2) nor a "step back" along the step (request); it is a third option. It is recorded in
-  every logged θ and counted (`i1a_g2.csv`), so not silent, but it is a formulation choice for the
-  user. **Start points are projected too** before the first evaluation: s1 moves from σ_c 57.98 to
-  39.23 MPa (raw φ_e 1.09); s0 and s3 move slightly. After projection, 11–16 of 29 trial steps of
-  the s1/s3 starts had a non-positive predicted reduction and were accepted whenever J fell; the
-  projection is therefore implicated in the failing starts (below).
+Quoted from the user's decisions:
+
+1. "Bounds: the optimizer search box is NOT the D9 generation range. Rule: search box ⊇ generation
+   range, limited only by forward-model validity. Keep σ_c ∈ [10, 60], G_c ∈ [0.1, 0.8], α ∈ [−5, 10].
+   No rerun for this. Re-state in the README that the bias gate is evaluated with this box."
+2. "E2: projection is retired from I1b onward. Starts are drawn from the admissible set (redraw any
+   with φ_e > 0.5). Steps that leave the admissible set are shortened along the step (backtracking),
+   not projected. I1a best estimates stand, because E2 is inactive at all eight θ̂; verify and state the
+   φ_e of each θ̂. Rerun starts s1 and s3 for all 8 case × window combinations with the new handling,
+   and report whether they now reach the best minimum."
+3. "Stopping: max 30 accepted steps and max 60 forward evaluations. Do not re-evaluate a trial within
+   1e-6 (relative) of an already evaluated θ."
+4. "Non-smooth J: one targeted check at one stalled end point (as_s40_a7 prepeak s1). Evaluate J on a
+   3×3 grid in (ln σ_c, α) with step 1e-3, once with the adaptive schedule and once with a fixed schedule
+   replayed from the centre point (det_env). Report whether the non-smoothness disappears with the fixed
+   schedule. Label the cause [D] only if it does."
+
+How they were applied:
+
+- **Box (1).** The bias gate below is evaluated with the search box σ_c ∈ [10, 60] MPa, G_c ∈ [0.1, 0.8]
+  N/mm, α ∈ [−5, 10]. It acted on the I1a results [D]: 396 of 1182 iterates have G_c > 0.4; LHS starts
+  s4, s6, s7 begin at G_c 0.551, 0.740, 0.447; 6 of the 8 best θ̂ have G_c > 0.4 (by 1e-6 – 7e-4
+  relative). The σ_c lower bound is a constant 10 MPa (not D12's G_c-dependent bound), consistent with
+  the rule. (An earlier draft said the box "did not act on any result"; that was wrong.)
+- **E2 in I1a (2).** The I1a array used projection (`e2="project"`, now legacy): an inadmissible point
+  was moved onto φ_e = ½ − 1e-9, start points included (raw LHS s0 φ_e 0.504, s1 1.09, s3 0.508 were
+  projected). φ_e at the eight I1a best estimates [D]:
+
+  | case | window | best start | φ_e(θ̂) | iterates of the best start on the E2 cap |
+  |---|---|---|---|---|
+  | `sw_s40` | prepeak | s5 | 0.2353 | 0 |
+  | `sw_s40` | full | s2 | 0.2352 | 0 |
+  | `as_s40_a7` | prepeak | s5 | 0.2352 | 0 |
+  | `as_s40_a7` | full | s5 | 0.2353 | 0 |
+  | `sw_s21` | prepeak | s6 | 0.0649 | 0 |
+  | `sw_s21` | full | s2 | 0.0649 | 0 |
+  | `as_s21_am3` | prepeak | s5 | 0.0649 | 0 |
+  | `as_s21_am3` | full | s6 | 0.0649 | 0 |
+
+  E2 is inactive at every θ̂ (φ_e ≤ 0.24), and the best starts (s2, s5, s6) began from admissible LHS
+  points and never touched the cap, so the I1a best estimates do not depend on the projection.
+  Under the new rule the raw s0 point (φ_e 0.504) would also be redrawn; s0 is not part of the D37
+  rerun (from a slightly projected start it reached the best minimum in 6 of 8 combinations, and the
+  equal-misfit α valley in a seventh).
+- **New handling (2, 3), from I1b on and in the s1/s3 rerun:** `gauss_newton.py` `e2="backtrack"`
+  (default): `admissible_start` redraws an inadmissible start uniformly in the box (seed (20261116, k));
+  a trial that leaves E2 is shortened by halving along the step; an inadmissible start is refused.
+  Stopping: 30 accepted steps, 60 evaluations, xtol after an accepted step (a small step after a
+  rejection is reported as "damping-limited", not converged), ftol, μ > 1e12; a trial within 1e-6
+  (relative) of any evaluated θ is not evaluated and counts as rejected. Tests:
+  `test_e2_backtracking_never_projects_and_stopping_rules`. Redrawn starts: s1 → σ_c 13.45, G_c 0.145,
+  α −2.82 (φ_e 0.073); s3 → σ_c 58.33, G_c 0.421, α −2.86 (φ_e 0.476).
 - **Trust-region cap** |Δθ| ≤ (0.5, 0.5, 3.0) per step with direction kept, and an active set on box
-  bounds (commits 8d12d8d, 34918d7, after the smoke runs). Stopping: the request's "30 iterations" is
-  implemented as 30 forward evaluations including rejected trials (as "max_iter"); near-identical
-  trials are evaluated again (e.g. `as_s40_a7` prepeak s1, k = 8–11, same θ to ~1e-5, J 482030).
+  bounds (commits 8d12d8d, 34918d7, after the smoke runs). These stay unchanged. **In the I1a array**
+  (before D37) the request's "30 iterations" was implemented as 30 forward evaluations including
+  rejected trials ("max_iter"), and near-identical trials were evaluated again (e.g. `as_s40_a7`
+  prepeak s1, k = 8–11, same θ to ~1e-5, J 482030). D37 (3) replaces both from I1b on and in the rerun.
+
+### D37 (4): J on a 3×3 grid at the stalled end point `as_s40_a7` prepeak s1 [D]
+
+Script `scripts/inverse/i1a_jscan.py` + `run_i1a_jscan.sh`. SLURM **47041338** (adaptive) and
+**47041339** (replay), 9 + 9 forward runs (no sensitivities), det_env (1 MKL thread), all COMPLETED,
+20–36 min each (≈ 7 core-hours with the 2-CPU allocation per task). Result table `i1a_jscan.csv`.
+
+- **Grid.** The end point c (θ̂ of s1: φ_e = ½ − 1e-9, α = −5) is a corner of the admissible set, so a
+  grid centred on c would run inadmissible laws (φ_e > ½ is forbidden by G2, α < −5 lies outside the
+  box). The grid is therefore one-sided with c as a corner: ln σ_c = c + {−2h, −h, 0}, α = c + {0, h, 2h},
+  h = 1e-3, ln G_c fixed (φ_e 0.498–0.500). "Centre point" = the grid centre (−h, +h), whose adaptive
+  increment end times were replayed at all nine points. The replay is the existing `schedule=` mode of
+  `incremental.run`: each increment ends on the next scheduled time, and a failed Newton attempt is cut
+  back and continued to the same scheduled time. So the off-centre replays are not strictly identical
+  schedules: they had 23–68 cutbacks and 944–966 increments (centre replay: 1 cutback, 930).
+- **J grid** (s = 1e-3 P_peak, pre-peak window, 65 bins; rows ln σ_c offset −2h, −h, 0; columns α
+  offset 0, h, 2h):
+
+  | Δln σ_c | adaptive: α+0 | α+h | α+2h | replay: α+0 | α+h | α+2h |
+  |---|---|---|---|---|---|---|
+  | −2h | 473950.9 | 475346.6 | 475034.2 | 475018.9 | 475025.9 | 475034.2 |
+  | −h | 474776.0 | 475463.0 | 476776.8 | 474776.0 | 475463.0 | 476776.8 |
+  | 0 (c) | 474527.4 | 474534.2 | 474541.1 | 474527.4 | 474534.2 | 474541.1 |
+
+- **Answer: the non-smoothness does not disappear with the fixed schedule.** Residual of a full
+  quadratic fit to the 9 values: 0.23 of the J range (adaptive) vs 0.33 (replay). Second differences
+  along α in the row Δln σ_c = −h: 627 with both schedules (rows −2h replay and 0: 1.4 and 0.015). Along
+  ln σ_c at α+2h: 475034 → 476777 → 474541 with both schedules (non-monotone; d2 = −3978). The cause
+  is therefore **not** labelled [D] (D37 (4)).
+- What the scan does show [D]: at 7 of 9 points the binned response is the same with both schedules to
+  ≤ 3e-10 N, so there the output does not depend on the increment sequence at all. At points 0 and 1
+  (Δln σ_c = −2h, α+0/α+h) it does: the adaptive runs differ from the replays by up to 0.75 / 0.88 N
+  in the last 4 / 13 bins, J by 1068 / 321. The replay removed that part of the scatter in row −2h.
+  The non-smooth values all come from isolated load dips of ≈ 0.3–2 N (load ≈ 350–390 N) in the last
+  ~10 bins of the window (bins 55–64 of 65). At this law the load is already falling there
+  (388 → 353 N), so these bins are past the law's own peak. In row −h the dips at bins 60–61 change by up
+  to 2 N between α+0 and α+2h, identically under both schedules.
+- [H, not tested] Discrete events in the softening response of this near-limit law (φ_e ≈ ½, α = −5:
+  the most brittle law the admissible set allows) that occur at slightly different load steps
+  when θ changes, e.g. a local snap-through of one cohesive element. A snap-back of the global
+  response has not been excluded. Not pursued: D37 (4) asked for one targeted check.
+
+### D37 (2): s1/s3 rerun with the new E2 handling — RUNNING (WAITING ON SLURM 47041350, 47041676)
+
+16 inversions (4 cases × 2 windows × starts s1, s3), `scripts/inverse/run_i1a_rerun.sh`,
+`--e2 backtrack --max-accepted 30 --max-eval 60`, outputs in
+`/scratch/negishi/basu56/tslid_runs/i1/i1a_rerun/`. Both starts were redrawn (raw LHS points
+inadmissible): s1 φ_e 0.073, s3 φ_e 0.476 (above). To finish before the Negishi maintenance
+reservation (2026-12-04 16:00), tasks 0–7 (SLURM 47041350) run with 4 threads and tasks 8–15
+(47041676) with 2 threads, without det_env (det_env only for 1 thread; the multi-thread MKL results
+may differ in the last digits from run to run, unlike the 1-thread I1a array). Wall limits 23:40 h and
+22:30 h (`--time-min 18:00:00`). A start that reaches the wall limit before a stopping rule is
+reported as wall-limited, not dropped.
+
+Resume: when both arrays have left the queue, check `sacct -j 47041350,47041676 -X`; copy the 16
+JSON to `i1a_rerun_logs/`; for each, compare θ̂ with the I1a best θ̂ (all parameters within 1e-3 =
+"reached the best minimum"), and report evaluations, accepted steps, E2 halvings and the stop reason.
 
 ---
 
@@ -55,8 +147,8 @@ Energy runs: `scripts/inverse/i1a_energy.py build …` (8 decks) → `scripts/in
 
 **Review: round 1 FLAG** (physics-reviewer: D9 bound change without approval; E2 by projection;
 "not minima" / "optimizer property" claims not supported; README errors, now corrected below). The
-remaining flag items need a user decision (PHYSICS_GATES §2), which a second review round cannot clear,
-so the job stops here unmerged (run-task §5).
+user decided the open items on 2026-12-03 (D37, Settings above). Round 2 review: pending until the
+D37 (2) rerun has finished.
 
 **Built.** (earlier session, commits ee6577d…2b241d6) `src/tslid/inverse/data.py` (ABAQUS record,
 D29 bins, noise), `forward.py` (tslid.fe production solve + S5a direct sensitivities, own adaptive
@@ -97,8 +189,8 @@ magnitude, and below the binned solver mismatch at the truth (2.5–4.9e-5 P_pea
   Relative error |meas − pred|/|pred|: ln σ_c ≤ 0.042 (`sw_s40` full), ln G_c ≤ 0.058 (`as_s40_a7`
   prepeak), α ≤ 0.174 (`as_s40_a7` prepeak, meas +0.265 vs pred +0.226); all others ≤ 0.04. Gate
   20 %. No case needed the 1e-4 absolute clause. (`i1a_bias.csv`, `i1a_bias.png`)
-  Conditional on the search box: 6 of the 8 best θ̂ have G_c > 0.4 (outside D9), so with D9's box
-  they would lie on the bound and the gate would have to be re-evaluated.
+  Evaluated with the D37 search box (G_c ∈ [0.1, 0.8]); 6 of the 8 best θ̂ have G_c slightly above
+  the D9 generation range, which D37 allows.
 - **Multi-start (request I1a.3)** [D] (`i1a_starts.csv`, `i1a.png`):
 
   | case | window | at best minimum | of which damping-stalled | converged elsewhere | not converged in 30 evaluations | stalled at the α bound elsewhere |
@@ -126,9 +218,10 @@ magnitude, and below the binned solver mismatch at the truth (2.5–4.9e-5 P_pea
     cannot be decided from the logs. Evidence (reviewer, from the logs) [D]: final damping μ 7e5 – 3e7;
     trial steps of 1e-5 – 1e-3 give gain ratios ρ from −27 to −4900; near-identical θ give J differing
     by ~2000 on 4.75e5; cutbacks vary 28–44 at near-identical θ (about 7 at the best minimum). So J is
-    **non-smooth at these corner points** (φ_e = ½ and α = −5 together), plausibly through the adaptive
-    schedule [H, not tested]. The xtol stops there are damping artefacts, not stationarity. Listed
-    under Unexpected results.
+    **non-smooth at these corner points** (φ_e = ½ and α = −5 together). The adaptive-schedule
+    hypothesis was tested by the D37 (4) J-scan: the non-smoothness persists with a replayed schedule
+    (above), so its cause is not established. The xtol stops there are damping artefacts, not
+    stationarity. Listed under Unexpected results.
   - The 19 "not converged" starts used the 30-evaluation budget. 17 of them have RMS residual
     2e-3 – 0.39 P_peak. Most were still descending at the last accepted step (relative decrease up to
     0.5 per step; `last_rel_dJ`), but not all: `sw_s21` full s3 (2.3e-7) and `as_s40_a7` full s3
@@ -214,26 +307,26 @@ magnitude, and below the binned solver mismatch at the truth (2.5–4.9e-5 P_pea
 - The "stalled at the bound" starts are not proven non-stationary.
 - Robustness of the optimizer: 22/64 starts did not reach the minimum; the 20 failing ones with large
   misfit took 324 of the 561.6 core-hours (median 16.9 h each vs 3.9 h for converging starts).
-- The G_c search box differs from D9's range (above); to be confirmed (D37, proposed).
+- The G_c search box differs from D9's generation range by design (D37 (1): search box ⊇ generation range).
 
 ### Unexpected results
 
 1. Starts s1 and s3 fail in every case (low initial G_c; s1 also heavily projected at the start; E2
    cap and α = −5 bound active together). At the three bound-stalled points J is non-smooth (gain
-   ratios −27 … −4900 for tiny steps, J scatter ~2000 at near-identical θ, cutbacks 28–44). Cause not
-   established (§3 not completed within this job): schedule/cutback noise near φ_e = ½, α = −5 is the
-   leading hypothesis; a snap-back has not been excluded. Not re-run (PHYSICS_GATES §2).
+   ratios −27 … −4900 for tiny steps, J scatter ~2000 at near-identical θ, cutbacks 28–44). D37 (4)
+   J-scan: **the non-smoothness persists with a replayed (fixed) schedule**, so the adaptive schedule
+   is not its (sole) cause. It sits in isolated load dips in the last ~10 bins of the pre-peak window,
+   past this law's own peak. Cause not established [H: discrete softening events of this most brittle
+   admissible law; global snap-back not excluded].
 2. `as_s40_a7` pre-peak: the identified law differs post-peak from the truth by up to 5.7e-4 P_peak;
    explained by its G_c bias (G4 above).
 
 ### Open items
 
-- **User decisions (STOP):** (1) the G_c box (D9 [0.1, 0.4] vs the used [0.1, 0.8]) and the σ_c lower
-  bound (constant 10 vs D12); if D9 is kept, which I1a runs to repeat; (2) E2 handling (projection incl.
-  start points vs reject vs step back along the step); (3) whether "30 iterations" means 30 evaluations
-  or 30 accepted steps.
-- §3 investigation of the non-smooth J at the stalled corner points: a projected-gradient / J-scan at
-  one of them (e.g. `as_s40_a7` prepeak s1 end point), and whether cutback variation explains the J scatter.
+- Decided by the user (D37, Settings): box, E2 handling, stopping rules. D37 (4) J-scan: done
+  (non-smoothness persists with a fixed schedule; cause open). D37 (2) s1/s3 rerun: running.
+- Cause of the non-smooth J at the stalled corner points: open (not further investigated; D37 (4)
+  asked for one targeted check).
 - I1b–I1d (next request stop). For I1b, starting from the noise-free θ̂ (as the request says) avoids
   the globalization failures seen here; I1d's bilinear fits start from LHS points and may need the
   same attention (budget, low-G_c starts) — to be decided with the user, not changed here.
