@@ -103,3 +103,12 @@ No ABAQUS runs. Budget: "small" (request).
   seconds from the JSON + commit, kept on scratch, DATA_POLICY);
 - `docs/sessions/2026-12-03_code_i0.md`.
 - At merge only: `docs/INVERSE_LOG.md`, `docs/DECISIONS.md` (D33), `docs/STATUS.md`.
+
+## Deviations (added 2026-12-03, after physics review round 1)
+
+See README § "Deviations from the plan". In short:
+- calibration level 0.01 mm → 1e-4 mm, after a coarse smoke test showed first-order NLGEOM;
+- Newton rtol 1e-12 → 1e-10;
+- diagnostics added after the first analysis run, the peak-picking floor among them (reported beside
+  the D16 floor, not instead of it);
+- 6 GB per task.

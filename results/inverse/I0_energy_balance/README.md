@@ -12,23 +12,33 @@ not a traction–separation law and nothing below calls it a fracture constituti
 [D] Applied to the 21 laws at G_c = 0.40 N/mm, the macroscopic energy balance recovers G_c from the
 propagation branch. With the linear compliance calibration the plateau is G∞/G_c = 1.0040–1.0066. The
 p10–p90 range within a record is ≤ 0.27 %, and the matched pairs differ by ≤ 0.06 %.
-[D] The +0.4–0.7 % offset is the geometric nonlinearity of the T-peel, which the linear calibration
+[D] The mean offset (≈ 0.5 %) is the geometric nonlinearity of the T-peel, which the linear calibration
 cannot represent (load applied at the top of a rotating 15.4 mm leg). The method applied to the elastic
-NLGEOM specimen overestimates the exact G by 1.005 along the records' steady paths. Removing that
-factor, or using the large-displacement variant, leaves −0.10 … +0.14 %. The residual grows with ℓ_cz/H.
+NLGEOM specimen overestimates the elastic G by a factor 1.0050 (±1e-4 across laws) along the records'
+steady paths. Removing that factor leaves −0.07 … +0.14 %.
+[H] The remaining law-to-law spread (0.21 %, above the 0.08 % floor) rises with ℓ_cz/H. It is
+attributed to a finite-zone bias of the LEFM estimator, which is not demonstrated. The NLGEOM factor is
+the same for every law, so it cannot explain the spread.
 [D] The energy balance does not determine σ_c or α. Its outputs are G_c (plateau) and functions of the
 peak point (P_peak, u_peak) of the record:
-- G0(a0)/G_c = 0.63–0.97, falling steadily as ℓ_cz/H grows from 0.17 to 2.3: the initiation estimate
-  at the notch length is biased low by the cohesive zone, by 3 % (ℓ_cz/H 0.17) to 37 % (2.3);
+- G0(a0)/G_c = 0.63–0.97 (±≈1 % from C′ at the table end, a0 = 18): the initiation estimate at the
+  notch length is biased low by the cohesive zone, by 3 % (ℓ_cz/H 0.17) to 37 % (2.3). It falls with
+  ℓ_cz/H overall but not strictly: at similar ℓ_cz/H it depends on σ_c and α (e.g. 0.952 at 0.308
+  vs 0.948 at 0.265);
 - with the compliance-inverted length, G0(ℓ_inv)/G_c = 0.875–1.001 (±0.6–1.4 % peak-picking floor).
   It is still 7–13 % low for the long-tail laws (α ≥ 5).
-[D] For matched-peak pairs, G0(a0) differs by exactly 2ΔP_peak. G0(ℓ_inv) differs by 0.25–6.3 %. In 8 of
-12 pairs the difference (0.9–6.3 %) exceeds its peak-picking floor, because their u_peak differs.
+[D] For matched-peak pairs, G0(a0) differs by (1 + ΔP_peak)² − 1 ≈ 2ΔP_peak. G0(ℓ_inv) differs by
+0.25–6.3 %, because their u_peak differs:
+- all 12 pairs exceed the planned D16 floor (0.08 %);
+- 8 of 12 exceed the ±1-increment peak-picking floor (0.76–1.38 %), which was added after the first
+  analysis run (see Deviations).
 [I] That difference is information already in the raw record (u_peak). The energy balance maps it to an
 effective crack length, not to σ_c or α. Turning it into strength and shape needs the cohesive model.
 [D] The effective crack length leads the traction-free tip by Δℓ_eff = 0.12–0.77 ℓ_cz (linear
-calibration) or 0.41–0.82 ℓ_cz (large-displacement variant), increasing with ℓ_cz/H. The linear value is
-biased short by ≈ 0.43 mm (NLGEOM).
+calibration) or 0.41–0.82 ℓ_cz (large-displacement variant). It is larger for longer zones but not a
+function of ℓ_cz/H alone: at fixed ℓ_cz/H it rises with α (e.g. 0.61 for σ_c 40, α 3 at ℓ_cz/H 0.69 vs
+0.41 for σ_c 21, α −3 at 0.77), which is shape information. The linear value is biased short by
+0.43–0.45 mm (NLGEOM).
 
 ## Log entry
 
@@ -61,14 +71,17 @@ n_inc and delta.
 | linearity C(2e-4)/C(1e-4) − 1 | ≤ 1e-4 [H] | max 2.0e-5 (a = 18) [D] |
 | Newton convergence, 25 decks × 36 levels (rtol 1e-10) | all | 900/900 [D] |
 | elastic energy consistency P = dU/du (central difference, 0.05 mm levels) | — | ≤ 1.7e-3 (difference-limited); W_ext − U ≤ 1.1e-3 (trapezoid) [D] |
-| G_NL vs linear G at u = 1e-4 (stencil-consistent) | → 1 | 1 + ≤ 1.2e-5 [D] |
+| G_NL vs linear G at u = 1e-4 (same stencil) | → 1 | 1 + ≤ 1.2e-5 [D]. Checks the code only: in the linear limit U = Pu/2, so this is nearly tautological |
 | fit of C(a) | rms ~1 % [H] | κ = 1.0065, γ = 1.278 (3.010 from the load line), C₀ = 8.26e-5 mm/N; rms 0.35 %, max 1.49 % [D] |
 | C′ vs central difference of the table (interior nodes) | pick smaller | fit rms 2.0 %, max 9.2 %; **pchip rms 0.35 %, max 0.71 % → pchip** [D]. The CD reference's own truncation is 0.03–0.26 %. Fit vs pchip, dense: rms 3.0 %, max 17.5 % |
 | G3/E6 independent check (dissipation rate vs a_tip) | 2 % | 0.9789–0.9997 [D] (= S4a E6, `as_s21_a7` −2.1 %, D27) |
 | G4 plateau G∞ = G_c | ~1–2 % [H] | +0.40 … +0.66 % (linear); −0.07 … +0.14 % after the NLGEOM factor; −0.10 … +0.13 % (large-displacement variant) [D] |
 | G5 plateau vs floor (2 × 0.04 % in G) | — | offset above floor, explained (§ Unexpected 1); pair differences ≤ 0.06 % below floor [D] |
 | ABAQUS vs tslid.fe records | ≤ 1e-3 [H] | plateau 1.7e-4, G0(a0) 1.6e-4, G0(ℓ_inv) 3.0e-4, ℓ_peak 2.1e-3 mm, Δℓ_eff 0.017 mm [D] |
-| inversion out of range | report | steady range 0 frames; analysis window 38–93 frames per record below C(18), all before the peak; 0 above C(66) [D] |
+| inversion out of range | report | steady range 0 frames; analysis window 38–93 (ABAQUS) / 41–96 (tslid) frames per record below C(18), all before the peak; 0 above C(66) inside the window, but 106–147 frames per record above C(66) after it (end-of-ligament failure; outside every estimator) [D] |
+| sensitivity of the plateau to the C′ representation (not-a-knot spline instead of pchip) | — | ≤ 2e-4 [D] |
+| sensitivity of G0(a0) to C′ at the table end (spline vs pchip at a = 18) | — | +0.84 % [D]; the fit gives −2.5 % (reviewer) |
+| NLGEOM factor with the path restricted to ℓ_LD < 54 mm | — | changes the median factor by ≤ 5e-5 and the corrected plateau by ≤ 2e-4 [D] |
 
 **Runtime.** Calibration: 25 SLURM tasks (array 47041969), 1 thread each, 2.6 GB.
 - Solver 275–485 s per deck, 8558 s in total (2.4 core-h).
@@ -89,7 +102,12 @@ n_inc and delta.
   large-displacement effective length ℓ_LD [I].
 - C′ from a pchip on 2 mm spacing (accuracy ≈ 0.35 % rms against the central difference).
 - The large-displacement variant uses G_NL from 2 mm a-differences of the strain energy, corrected by the
-  stencil factor measured on the linear model (0.35–1.7 %).
+  stencil factor measured on the linear model (0.35–1.7 %). That factor is normalised by the pchip
+  linear C′.
+  - So the large-displacement route and the "/ NLGEOM" route share the pchip scale. They are **not
+    independent** confirmations, and an error in pchip C′ would not show in either.
+  - The bound used instead is the C′-representation sensitivity (≤ 2e-4 on the plateau).
+  - No independent error bound on the NLGEOM factor itself exists.
 
 **Open items.**
 - `TSLID_ARCHIVE` is not set: the scratch outputs are listed in `MANIFEST.tsv` with checksums but not
@@ -173,9 +191,9 @@ Floor in G: 0.08 % (2 × 0.04 % in P, D16). For G0(ℓ_inv), also the ±1-increm
 | sw_s55 vs sw_s58 | ΔP < 0.5 % | +0.42 % | −0.012 % | +0.85 % | +0.46 % | 1.30 % |
 
 - [D] Plateau: every pair differs by ≤ 0.059 %, below the 0.08 % floor. [H] confirmed.
-- [D] G0(a0) = P_peak² C′(a0)/(2W) differs by exactly 2ΔP_peak, so it is above the 0.08 % floor whenever
-  ΔP_peak > 0.04 %, which holds for all twelve pairs.
-- [D] G0(ℓ_inv) exceeds its peak floor in 8 of 12 pairs. The largest differences are where one member
+- [D] G0(a0) = P_peak² C′(a0)/(2W) differs by (1 + ΔP_peak)² − 1 ≈ 2ΔP_peak, so it is above the 0.08 %
+  floor whenever ΔP_peak > 0.04 %, which holds for all twelve pairs.
+- [D] G0(ℓ_inv) exceeds the D16 floor in 12 of 12 pairs and the peak-picking floor in 8 of 12. The largest differences are where one member
   has a long tail (α ≥ 3 at σ_c 40) and the other α ≤ 0: 2.3–6.3 %.
 
 ## Unexpected results
@@ -188,7 +206,7 @@ Floor in G: 0.08 % (2 × 0.04 % in P, D16). For G0(ℓ_inv), also the ±1-increm
      - C′ comes from the pchip, which is within 0.35 % rms of the central difference, but the offset has
        one sign in all 23 records.
    - Mechanism: the secant compliance of the elastic specimen falls at first order in u.
-     - Values: −2.0 % at u = 0.1 mm and −8.2 % at u = 0.5 mm (a = 18 and 20).
+     - Values: −2.0 % at u = 0.1 mm (a = 18); at u = 0.5 mm, −9.6 % (a = 18) and −8.2 % (a = 20).
      - The load acts at the top of the leg, which rotates with the arm (UR3 ≈ −0.008 rad at u = 0.1 mm).
        So the moment arm shortens linearly in u.
    - Targeted test, run once: apply the method to the elastic NLGEOM specimen, where a and the exact
@@ -196,11 +214,17 @@ Floor in G: 0.08 % (2 × 0.04 % in P, D16). For G0(ℓ_inv), also the ±1-increm
      - The inverted length is 0–2.2 mm short (a = 22–62 mm, u ≤ 1.6 mm).
      - G_method/G_NL = 1.000–1.014 for a = 22–52 mm; median 1.005 along the records' steady paths.
        For a ≥ 54 it ranges 0.968–1.008 (open item).
-   - Dividing it out gives −0.07 … +0.14 %. A second route that uses neither the linear C′ nor the
-     linear inversion (large-displacement variant: C_sec(a, u) inversion and G_NL) gives
-     −0.10 … +0.13 %.
-   - **Explained** [D]. The residual grows with ℓ_cz/H, from −0.1 % at 0.17 to +0.14 % at 2.3 [I: a
-     finite-zone effect].
+   - Dividing it out gives −0.07 … +0.14 %. The large-displacement variant (C_sec(a, u) inversion and
+     G_NL) gives −0.10 … +0.13 %. That route shares the pchip linear C′ scale through the stencil
+     normalisation, so it is a consistency check, not an independent confirmation.
+   - The factor is 1.0050 for every law (path median; ≤ 5e-5 change when the a ≥ 54 region, where the
+     elastic ratio scatters 0.968–1.008, is excluded).
+   - **The mean ≈ 0.5 % is explained** [D]. The law-dependent part (−0.07 … +0.14 %, rising with
+     ℓ_cz/H, spread 0.21 % above the 0.08 % floor) is **not explained** by NLGEOM.
+     - [H] It is a finite-zone bias of the LEFM estimator (G∞ assumes an elastic body with a sharp crack
+       at ℓ_inv).
+     - It is not a σ_c/α effect on the physical plateau: matched pairs differ by ≤ 0.06 %, and the
+       post-peak P differs by ≤ 0.2 % (D15, D17).
 2. **The independent dissipation check is below 1 for long zones** (0.979 at `as_s21_a7`). The
    request expected both G∞ and the dissipation rate to equal G_c.
    - Over the steady range the zone shortens: dℓ_cz/da_tip = −0.001 … −0.028.
@@ -210,8 +234,11 @@ Floor in G: 0.08 % (2 × 0.04 % in P, D16). For G0(ℓ_inv), also the ±1-increm
      not the law. This is the same E6 value as in S4a.
    - So the G∞ vs dissipation-rate comparison disagrees by 0.4–2.8 %. The disagreement comes from the
      check's reference point and from the NLGEOM factor (item 1), not from the compliance calibration.
-3. **Matched-peak pairs are distinguished by G0(ℓ_inv)** (up to 6.3 %, above the floor). The request
-   expected [H] that they are not.
+3. **Matched-peak pairs are distinguished by G0(ℓ_inv)** (0.25–6.3 %). The request expected [H] that
+   they are not.
+   - Against the planned D16 floor (0.08 %), all 12 pairs differ.
+   - Against the ±1-increment peak-picking floor (added after the first analysis run, see Deviations),
+     8 of 12 differ.
    - G0(ℓ_inv) depends on the peak compliance u_peak/P_peak, and matched-peak pairs differ in u_peak:
      the D18 rising-branch difference, 1.7–5 % of P.
    - [I] This is not an identification of σ_c or α: the same u_peak is in the raw record. It does show
@@ -228,6 +255,33 @@ Floor in G: 0.08 % (2 × 0.04 % in P, D16). For G0(ℓ_inv), also the ±1-increm
    - The request expected ℓ > a0 before the peak; that holds only once the zone softening outweighs the
      stiffening.
 
+## Deviations from the plan (logged after the review, round 1)
+
+1. **Calibration level.**
+   - PLAN.md fixed u = 0.01 mm, with [H] C(0.02)/C(0.01) − 1 ≤ 1e-4.
+   - A coarse smoke test (login node, deck `--h-coh 0.5 --ny 4`, a = 30, before any production run)
+     gave −8e-4: the secant compliance changes at first order in u (Unexpected 1).
+   - The calibration level was moved to u = 1e-4 / 2e-4 mm before the production runs (commit
+     8ed8a69); 0.01 and 0.02 were kept in the runs.
+   - At the planned level the [H] fails on the production mesh: −2.04e-3 at a = 18 and −4.4e-4 at a = 40
+     (`calibration_secant.csv`). At 1e-4 it passes (2.0e-5).
+2. **Newton tolerance** rtol 1e-12 → 1e-10 (the smoke test stalled at the roundoff floor at P ≈ 200 N).
+   This is a numerics setting the request leaves open.
+3. **Diagnostics added after the first analysis run** (job 47044268), each disclosed in the README:
+   - the stencil correction of G_NL in the large-displacement variant (the uncorrected run gave LD
+     plateaus 1.005–1.007);
+   - the NLGEOM factor along the path;
+   - the dissipation slope against the σ_c front;
+   - the ±1-increment peak-picking floor for G0.
+
+   None of them changes the requested quantities (plateau, G0, Δℓ_eff, pairs vs the D16 floor), which
+   are identical in both runs. The peak-picking floor is reported beside the planned D16 floor, never
+   instead of it.
+
+   [I] It measures how much G0(ℓ_inv) changes when the peak frame moves by one increment. Each law's
+   peak falls at a different place on the 0.002 mm grid, so this error is not shared within a pair.
+4. **Memory** 16 GB → 6 GB per task (the group CPU limit; peak use 2.6 GB). No effect on results.
+
 ## Gates (PHYSICS_GATES)
 
 | gate | outcome |
@@ -235,11 +289,11 @@ Floor in G: 0.08 % (2 × 0.04 % in P, D16). For G0(ℓ_inv), also the ±1-increm
 | G1 | G∞ is reported as a specimen energy release rate. K = 8500 is an assumed input, and the elastic calibration layer uses exactly it |
 | G2 | no new law. The calibration interface is elastic (K0 only, no damage card); E2 is not involved |
 | G3 | dissipation rates as S4a/E6. The calibration's elastic energy is consistent (P = dU/du to ≤ 1.7e-3) |
-| G4 | the plateau recovers G_c. The +0.4–0.7 % offset is explained (Unexpected 1). σ_c and α change the plateau by ≤ 0.06 % (below floor) |
+| G4 | the plateau recovers G_c. Mean +0.5 % offset explained (NLGEOM); law-dependent 0.21 % spread [H], not explained (Unexpected 1). σ_c and α change the plateau by ≤ 0.06 % (below floor) |
 | G5 | every comparison is stated against the 0.08 % floor in G and, for G0(ℓ_inv), the peak-picking floor |
 | G6 | a_tip, ℓ_cz and Δℓ_eff are labelled simulation-only and appear in no estimator |
 | G7 | not applicable (no derivatives, no inversion loop) |
-| G8 | labels throughout. [H] results: plateau = G_c ✓ (after NLGEOM); G0(a0) < 1, → 1 as ℓ_cz → 0 ✓; G0(ℓ_inv) closer to G_c ✓; Δℓ_eff > 0 ✓ but not ∝ ℓ_cz (0.12–0.77 ℓ_cz); pairs equal ✗ for G0 (Unexpected 3); linearity ≤ 1e-4 ✓ at u = 1e-4, ✗ at 0.01 mm (first-order NLGEOM) |
+| G8 | labels throughout. [H] results: plateau = G_c ✓ (after NLGEOM); G0(a0) < 1, → 1 as ℓ_cz → 0 ✓ (not strictly monotone); G0(ℓ_inv) closer to G_c ✓; Δℓ_eff > 0 ✓ but not ∝ ℓ_cz (0.12–0.77 ℓ_cz, depends on α); pairs equal ✗ for G0: G0(a0) 12/12 and G0(ℓ_inv) 12/12 above the D16 floor (Unexpected 3); linearity ≤ 1e-4 ✓ at u = 1e-4, ✗ at 0.01 mm (first-order NLGEOM) |
 
 ## Files
 
