@@ -273,6 +273,7 @@ def figure(recs, pairs, path):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+    import matplotlib.ticker  # noqa: F401
     plt.rcParams.update({"pdf.fonttype": 42, "ps.fonttype": 42, "font.size": 10, "axes.linewidth": 1.0,
                          "xtick.direction": "in", "ytick.direction": "in"})
     R = [r for r in recs if r["solver"] == "abaqus" and r["job"] not in DUPS]
@@ -285,8 +286,10 @@ def figure(recs, pairs, path):
     ax.text(0.18, 1.012, r"input $G_c$", color="#1F7D53", fontsize=10)
     ax.plot(x, plat, ls="none", marker="s", ms=4.5, mfc="white", mec="0.45", mew=0.6, zorder=2,
             label=r"plateau $G^\infty$ (median)")
-    ax.plot(x, g_inv, ls="none", marker="o", ms=5, mfc="white", mec="black", mew=0.7, zorder=3,
-            label=r"$G_0$, $\ell$ from compliance")
+    e_inv = np.array([r["G0_inv_pm1"] for r in R])
+    ax.errorbar(x, g_inv, yerr=e_inv, ls="none", marker="o", ms=5, mfc="white", mec="black", mew=0.7,
+                ecolor="0.55", elinewidth=0.6, capsize=0, zorder=3,
+                label=r"$G_0$, $\ell$ from compliance ($\pm$1 increment)")
     ax.plot(x, g_a0, ls="none", marker="^", ms=5, mfc="black", mec="black", mew=0.6, zorder=3,
             label=r"$G_0$, $\ell = a_0$")
     jx = {r["job"]: r for r in R}
@@ -298,6 +301,9 @@ def figure(recs, pairs, path):
             ax.plot([a["l_cz_H"], b["l_cz_H"]], [a[key], b[key]], color="#E9762B", lw=0.8, ls=":", zorder=1)
     ax.plot([], [], color="#E9762B", lw=0.8, ls=":", label=r"matched-peak pairs (D18)")
     ax.set_xscale("log")
+    ax.set_xticks([0.2, 0.3, 0.5, 1.0, 2.0])
+    ax.set_xticklabels(["0.2", "0.3", "0.5", "1", "2"])
+    ax.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
     ax.set_xlabel(r"$\ell_{cz}/H$ (simulation-only)")
     ax.set_ylabel(r"$G/G_c$")
     ax.legend(frameon=False, fontsize=8.5, loc="lower left")
@@ -315,7 +321,9 @@ def figure_nl(nlp, path):
     with open(nlp) as f:
         rows = list(csv.DictReader(f))
     fig, ax = plt.subplots(1, 2, figsize=(16 / 2.54, 6.5 / 2.54))
-    cols = {18: "#4C1F7A", 30: "#2166AB", 42: "#1F7D53", 54: "#E9762B", 66: "0.35"}
+    # interior crack lengths only: at a = 18 the method's inversion falls below the table (flag -1) and
+    # a = 66 uses the one-sided end stencil
+    cols = {22: "#4C1F7A", 32: "#2166AB", 42: "#1F7D53", 52: "#E9762B", 62: "0.35"}
     for a, c in cols.items():
         rr = [r for r in rows if float(r["a"]) == a and float(r["u"]) >= 0.01]
         u = np.array([float(r["u"]) for r in rr])

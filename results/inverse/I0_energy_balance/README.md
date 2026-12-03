@@ -1,0 +1,268 @@
+# I0 — Energy-balance baseline on synthetic records (D33)
+
+Request `docs/requests/I0_ENERGY_BALANCE_BASELINE.md`; plan `PLAN.md`. Units mm–N–MPa, G in N/mm.
+Labels: [D] demonstrated by our runs, [H] hypothesis, [I] interpretation. Every reading of ℓ_cz, the
+traction-free tip a_tip or the σ_c front is **simulation-only** (G6) and is used for interpretation.
+
+The energy balance gives G∞ = P² C′(ℓ)/(2W), an energy release rate **of the specimen** (D32). It is
+not a traction–separation law and nothing below calls it a fracture constitutive law.
+
+## Statement (one paragraph)
+
+[D] Applied to the 21 laws at G_c = 0.40 N/mm, the macroscopic energy balance recovers G_c from the
+propagation branch. With the linear compliance calibration the plateau is G∞/G_c = 1.0040–1.0066. The
+p10–p90 range within a record is ≤ 0.27 %, and the matched pairs differ by ≤ 0.06 %.
+[D] The +0.4–0.7 % offset is the geometric nonlinearity of the T-peel, which the linear calibration
+cannot represent (load applied at the top of a rotating 15.4 mm leg). The method applied to the elastic
+NLGEOM specimen overestimates the exact G by 1.005 along the records' steady paths. Removing that
+factor, or using the large-displacement variant, leaves −0.10 … +0.14 %. The residual grows with ℓ_cz/H.
+[D] The energy balance does not determine σ_c or α. Its outputs are G_c (plateau) and functions of the
+peak point (P_peak, u_peak) of the record:
+- G0(a0)/G_c = 0.63–0.97, falling steadily as ℓ_cz/H grows from 0.17 to 2.3: the initiation estimate
+  at the notch length is biased low by the cohesive zone, by 3 % (ℓ_cz/H 0.17) to 37 % (2.3);
+- with the compliance-inverted length, G0(ℓ_inv)/G_c = 0.875–1.001 (±0.6–1.4 % peak-picking floor).
+  It is still 7–13 % low for the long-tail laws (α ≥ 5).
+[D] For matched-peak pairs, G0(a0) differs by exactly 2ΔP_peak. G0(ℓ_inv) differs by 0.25–6.3 %. In 8 of
+12 pairs the difference (0.9–6.3 %) exceeds its peak-picking floor, because their u_peak differs.
+[I] That difference is information already in the raw record (u_peak). The energy balance maps it to an
+effective crack length, not to σ_c or α. Turning it into strength and shape needs the cohesive model.
+[D] The effective crack length leads the traction-free tip by Δℓ_eff = 0.12–0.77 ℓ_cz (linear
+calibration) or 0.41–0.82 ℓ_cz (large-displacement variant), increasing with ℓ_cz/H. The linear value is
+biased short by ≈ 0.43 mm (NLGEOM).
+
+## Log entry
+
+## I0 — Energy-balance baseline — 2026-12-03 — commits 8ed8a69 (runs), e90bced (analysis)
+
+**Built.**
+- `src/tslid/analysis/energy_balance.py`: Gross–Srawley fit (relative least squares; κ, C₀ linear,
+  γ by bounded 1-D search plus polish), `Calibration` (pchip, C′ from pchip or fit, vectorised pchip
+  inverse with out-of-range flags, never clipped), `g_inf`.
+- `tests/analysis/test_energy_balance.py`, 9 tests: the fit recovers a known cubic, inverse ∘ forward
+  = identity, out-of-range flags, beam-theory G, rejection of a non-monotone table.
+- `scripts/inverse/i0_calibrate.py`: build / solve / fit, plus the NLGEOM elastic diagnostic.
+- `scripts/inverse/i0_apply.py`: records, plateau, G0, Δℓ_eff, dissipation check, pairs,
+  large-displacement variant, figures.
+- `scripts/inverse/run_i0.sh`: SLURM.
+
+Calibration decks: `build_tpeel_inp.py --law elastic` with every parameter of `sw_s40` except a0, job,
+n_inc and delta.
+- a0 = 18, 20, …, 66 (25 decks). Same mesh rules, H, t, W, L, E, ν; NLGEOM YES as in production.
+- The interface is `*Elastic, type=TRACTION` K0 = 8500 in normal and shear, with no damage card. That
+  is the elastic part of the production layer, never damaged.
+- It applies to the calibration only. No high-σ_c law is used: it would violate E2.
+- Deck metadata: `decks/*.json`. The .inp files (1.7 MB each) are on scratch and regenerable with
+  `i0_calibrate.py build`.
+
+**Verification.**
+| check | threshold | measured |
+|---|---|---|
+| unit tests (`tests/analysis`) | pass | 9/9 [D] |
+| linearity C(2e-4)/C(1e-4) − 1 | ≤ 1e-4 [H] | max 2.0e-5 (a = 18) [D] |
+| Newton convergence, 25 decks × 36 levels (rtol 1e-10) | all | 900/900 [D] |
+| elastic energy consistency P = dU/du (central difference, 0.05 mm levels) | — | ≤ 1.7e-3 (difference-limited); W_ext − U ≤ 1.1e-3 (trapezoid) [D] |
+| G_NL vs linear G at u = 1e-4 (stencil-consistent) | → 1 | 1 + ≤ 1.2e-5 [D] |
+| fit of C(a) | rms ~1 % [H] | κ = 1.0065, γ = 1.278 (3.010 from the load line), C₀ = 8.26e-5 mm/N; rms 0.35 %, max 1.49 % [D] |
+| C′ vs central difference of the table (interior nodes) | pick smaller | fit rms 2.0 %, max 9.2 %; **pchip rms 0.35 %, max 0.71 % → pchip** [D]. The CD reference's own truncation is 0.03–0.26 %. Fit vs pchip, dense: rms 3.0 %, max 17.5 % |
+| G3/E6 independent check (dissipation rate vs a_tip) | 2 % | 0.9789–0.9997 [D] (= S4a E6, `as_s21_a7` −2.1 %, D27) |
+| G4 plateau G∞ = G_c | ~1–2 % [H] | +0.40 … +0.66 % (linear); −0.07 … +0.14 % after the NLGEOM factor; −0.10 … +0.13 % (large-displacement variant) [D] |
+| G5 plateau vs floor (2 × 0.04 % in G) | — | offset above floor, explained (§ Unexpected 1); pair differences ≤ 0.06 % below floor [D] |
+| ABAQUS vs tslid.fe records | ≤ 1e-3 [H] | plateau 1.7e-4, G0(a0) 1.6e-4, G0(ℓ_inv) 3.0e-4, ℓ_peak 2.1e-3 mm, Δℓ_eff 0.017 mm [D] |
+| inversion out of range | report | steady range 0 frames; analysis window 38–93 frames per record below C(18), all before the peak; 0 above C(66) [D] |
+
+**Runtime.** Calibration: 25 SLURM tasks (array 47041969), 1 thread each, 2.6 GB.
+- Solver 275–485 s per deck, 8558 s in total (2.4 core-h).
+- Analysis: job 47044268 (75 s, before the stencil fix) and job 47044493 (1167 s; the per-frame
+  large-displacement inversion dominates).
+- Total ≈ 3.4 core-h. No ABAQUS runs.
+
+**Gain.**
+- [D] The baseline numbers for the paper: what the energy balance returns for each law (table below).
+- [D] The energy balance on this T-peel needs a large-displacement correction of ≈ 0.5 % in G. The
+  inverted crack length is ≈ 0.4 mm short under a linear compliance calibration.
+- [D] The initiation bias grows from 3 % to 37 % (G0(a0)) as ℓ_cz/H grows from 0.17 to 2.3.
+
+**Cost / limitations.**
+- One G_c (0.40); a0 = 18; noise-free records.
+- G0 is the value at the sampled peak frame (±1 increment shown as the floor).
+- The NLGEOM correction comes from an elastic structure with a sharp crack, applied at the
+  large-displacement effective length ℓ_LD [I].
+- C′ from a pchip on 2 mm spacing (accuracy ≈ 0.35 % rms against the central difference).
+- The large-displacement variant uses G_NL from 2 mm a-differences of the strain energy, corrected by the
+  stencil factor measured on the linear model (0.35–1.7 %).
+
+**Open items.**
+- `TSLID_ARCHIVE` is not set: the scratch outputs are listed in `MANIFEST.tsv` with checksums but not
+  archived (user to set the Depot path, DATA_POLICY).
+- The E6 steady range by the broken tip (D27): see Unexpected 2.
+- Whether the request's [H] "matched pairs do not differ" should be read for G0(ℓ_inv): see Unexpected 3.
+- The method/elastic ratio leaves [1, 1.014] for a ≥ 54 mm (0.968–1.008 over a = 54–64, u ≤ 1.6).
+  Not investigated: near the end of the ligament (≤ 22 mm left), partly inside the steady range
+  (a_tip ≤ 61.2). The steady-path median (1.005) uses it there.
+
+## The table (I0.3) — ABAQUS truths, ordered by ℓ_cz/H
+
+Columns:
+- plateau error = median G∞/G_c − 1 over the steady range (D26 window, a_tip ∈ [a0 + 5, L − 15]);
+- "/ NLGEOM" divides G∞ frame by frame by the method/elastic ratio at (ℓ_LD, u);
+- "LD" is the large-displacement variant;
+- G0 is evaluated at the peak frame;
+- Δℓ_eff = ℓ_inv − a_tip, steady median (simulation-only reference);
+- dissipation rate = slope of ALLDMD + ALLVD + ALLCD against a_tip / (G_c W).
+
+The full set is in `i0_table.csv` and `i0_records.csv`; the tslid.fe records give the same numbers to
+≤ 3e-4.
+
+| law | σ_c | α | ℓ_cz/H | plateau err % (linear) | plateau err % / NLGEOM | LD plateau err % | G0(a0)/G_c | G0(ℓ_inv)/G_c ± 1 incr | Δℓ_eff/ℓ_cz | LD Δℓ_eff/ℓ_cz | dissipation rate / (G_c W) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| sw_s58 | 58 | 0 | 0.170 | +0.40 | -0.07 | -0.09 | 0.974 | 0.996 ± 0.011 | 0.12 | 0.53 | 0.9997 |
+| sw_s55 | 55 | 0 | 0.203 | +0.42 | -0.06 | -0.10 | 0.966 | 0.992 ± 0.013 | 0.19 | 0.53 | 0.9996 |
+| sw_s50 | 50 | 0 | 0.265 | +0.42 | -0.06 | -0.09 | 0.948 | 0.991 ± 0.012 | 0.28 | 0.54 | 0.9993 |
+| as_s40_am3 | 40 | -3 | 0.308 | +0.44 | -0.05 | -0.06 | 0.952 | 0.993 ± 0.014 | 0.18 | 0.41 | 0.9995 |
+| sw_s45 | 45 | 0 | 0.338 | +0.43 | -0.05 | -0.07 | 0.928 | 0.997 ± 0.010 | 0.34 | 0.55 | 0.9990 |
+| as_s40_am1p5 | 40 | -1.5 | 0.351 | +0.43 | -0.05 | -0.06 | 0.934 | 1.001 ± 0.010 | 0.28 | 0.47 | 0.9992 |
+| sw_s40 | 40 | 0 | 0.425 | +0.44 | -0.04 | -0.07 | 0.905 | 0.998 ± 0.008 | 0.39 | 0.55 | 0.9987 |
+| sw_s35 | 35 | 0 | 0.531 | +0.46 | -0.03 | -0.05 | 0.877 | 0.994 ± 0.008 | 0.43 | 0.56 | 0.9982 |
+| as_s40_a1p5 | 40 | 1.5 | 0.540 | +0.45 | -0.03 | -0.06 | 0.866 | 0.979 ± 0.008 | 0.51 | 0.63 | 0.9977 |
+| sw_s30 | 30 | 0 | 0.661 | +0.48 | -0.01 | -0.03 | 0.843 | 0.982 ± 0.008 | 0.47 | 0.57 | 0.9976 |
+| as_s40_a3 | 40 | 3 | 0.692 | +0.46 | -0.02 | -0.05 | 0.831 | 0.960 ± 0.007 | 0.61 | 0.71 | 0.9963 |
+| as_s21_am3 | 21 | -3 | 0.772 | +0.52 | +0.02 | +0.01 | 0.832 | 0.995 ± 0.008 | 0.41 | 0.50 | 0.9978 |
+| sw_s25 | 25 | 0 | 0.828 | +0.52 | +0.02 | +0.00 | 0.801 | 0.981 ± 0.008 | 0.50 | 0.58 | 0.9968 |
+| as_s21_am1p5 | 21 | -1.5 | 0.859 | +0.54 | +0.03 | +0.02 | 0.802 | 0.990 ± 0.008 | 0.46 | 0.54 | 0.9971 |
+| as_s40_a5 | 40 | 5 | 0.927 | +0.48 | -0.01 | -0.04 | 0.804 | 0.933 ± 0.007 | 0.70 | 0.77 | 0.9939 |
+| sw_s21 | 21 | 0 | 1.003 | +0.56 | +0.05 | +0.04 | 0.759 | 0.979 ± 0.007 | 0.52 | 0.59 | 0.9959 |
+| as_s40_a7 | 40 | 7 | 1.165 | +0.48 | -0.01 | -0.03 | 0.796 | 0.927 ± 0.007 | 0.76 | 0.82 | 0.9910 |
+| as_s21_a1p5 | 21 | 1.5 | 1.215 | +0.59 | +0.08 | +0.07 | 0.708 | 0.957 ± 0.006 | 0.59 | 0.65 | 0.9938 |
+| as_s21_a3 | 21 | 3 | 1.486 | +0.62 | +0.11 | +0.10 | 0.666 | 0.920 ± 0.006 | 0.66 | 0.71 | 0.9907 |
+| as_s21_a5 | 21 | 5 | 1.890 | +0.65 | +0.13 | +0.13 | 0.637 | 0.888 ± 0.006 | 0.73 | 0.76 | 0.9852 |
+| as_s21_a7 | 21 | 7 | 2.289 | +0.66 | +0.14 | +0.13 | 0.629 | 0.875 ± 0.006 | 0.77 | 0.80 | 0.9789 |
+
+(`as_s40_a0` and `as_s21_a0` repeat `sw_s40` and `sw_s21`; their rows are identical and are in
+`i0_records.csv`.)
+
+**Figure** `i0.pdf` (vector, fonttype 42) / `i0.png`.
+- Markers are the synthetic measurements: G0(a0), G0(ℓ_inv) with the ±1-increment floor, and the
+  plateau.
+- The line is the input G_c. Dotted lines join the D18 matched-peak pairs.
+- x is ℓ_cz/H (simulation-only).
+- One message: the plateau sits on G_c for every law, while the initiation estimate falls away from G_c
+  as the zone grows.
+
+Supplementary `i0_nl_elastic.pdf`: the method applied to the elastic NLGEOM calibration runs.
+- ℓ_inv − a grows with u.
+- G_method/G_NL stays within 1.000–1.014 for a = 22–52 mm (a = 18 is off the table; a = 66 uses the
+  one-sided stencil).
+
+## Matched pairs (I0.2.4) — `i0_pairs.csv`
+
+Floor in G: 0.08 % (2 × 0.04 % in P, D16). For G0(ℓ_inv), also the ±1-increment peak floor (0.76–1.38 %).
+
+| pair | source | ΔP_peak | Δ plateau | ΔG0(a0) | ΔG0(ℓ_inv) | G0(ℓ_inv) floor |
+|---|---|---|---|---|---|---|
+| sw_s25 vs as_s21_am1p5 (D17 example) | D18 | +0.10 % | +0.019 % | +0.21 % | +0.91 % | 0.85 % |
+| sw_s25 vs as_s40_a5 | D18 | +0.21 % | −0.040 % | +0.42 % | −4.87 % | 0.85 % |
+| sw_s25 vs as_s40_a7 | D18 | −0.29 % | −0.033 % | −0.57 % | −5.49 % | 0.85 % |
+| sw_s30 vs as_s21_am3 | D18 | −0.64 % | +0.039 % | −1.27 % | +1.24 % | 0.80 % |
+| sw_s30 vs as_s40_a3 | D18 | −0.70 % | −0.018 % | −1.39 % | −2.27 % | 0.79 % |
+| as_s21_am1p5 vs as_s40_a5 | ΔP < 0.5 % | +0.11 % | −0.059 % | +0.21 % | −5.73 % | 0.84 % |
+| as_s21_am1p5 vs as_s40_a7 | ΔP < 0.5 % | −0.39 % | −0.052 % | −0.78 % | −6.35 % | 0.84 % |
+| as_s21_am3 vs as_s40_a3 | ΔP < 0.5 % | −0.06 % | −0.057 % | −0.13 % | −3.47 % | 0.80 % |
+| as_s40_a5 vs as_s40_a7 | ΔP < 0.5 % | −0.50 % | +0.007 % | −0.99 % | −0.65 % | 0.76 % |
+| sw_s45 vs as_s40_am1p5 | ΔP < 0.5 % | +0.32 % | +0.003 % | +0.63 % | +0.37 % | 0.96 % |
+| sw_s50 vs as_s40_am3 | ΔP < 0.5 % | +0.22 % | +0.022 % | +0.44 % | +0.25 % | 1.38 % |
+| sw_s55 vs sw_s58 | ΔP < 0.5 % | +0.42 % | −0.012 % | +0.85 % | +0.46 % | 1.30 % |
+
+- [D] Plateau: every pair differs by ≤ 0.059 %, below the 0.08 % floor. [H] confirmed.
+- [D] G0(a0) = P_peak² C′(a0)/(2W) differs by exactly 2ΔP_peak, so it is above the 0.08 % floor whenever
+  ΔP_peak > 0.04 %, which holds for all twelve pairs.
+- [D] G0(ℓ_inv) exceeds its peak floor in 8 of 12 pairs. The largest differences are where one member
+  has a long tail (α ≥ 3 at σ_c 40) and the other α ≤ 0: 2.3–6.3 %.
+
+## Unexpected results
+
+1. **Plateau G∞ is +0.40 … +0.66 % above G_c, not equal within the floor** (G4 → PHYSICS_GATES §3).
+   - Numerics.
+     - The offset is the same in ABAQUS and tslid.fe (to ≤ 1.7e-4) and identical between duplicate
+       laws.
+     - The calibration is linear to 2e-5, and every level converged.
+     - C′ comes from the pchip, which is within 0.35 % rms of the central difference, but the offset has
+       one sign in all 23 records.
+   - Mechanism: the secant compliance of the elastic specimen falls at first order in u.
+     - Values: −2.0 % at u = 0.1 mm and −8.2 % at u = 0.5 mm (a = 18 and 20).
+     - The load acts at the top of the leg, which rotates with the arm (UR3 ≈ −0.008 rad at u = 0.1 mm).
+       So the moment arm shortens linearly in u.
+   - Targeted test, run once: apply the method to the elastic NLGEOM specimen, where a and the exact
+     G_NL = −(1/W)∂U/∂a|_u are known (`nl_elastic.csv`).
+     - The inverted length is 0–2.2 mm short (a = 22–62 mm, u ≤ 1.6 mm).
+     - G_method/G_NL = 1.000–1.014 for a = 22–52 mm; median 1.005 along the records' steady paths.
+       For a ≥ 54 it ranges 0.968–1.008 (open item).
+   - Dividing it out gives −0.07 … +0.14 %. A second route that uses neither the linear C′ nor the
+     linear inversion (large-displacement variant: C_sec(a, u) inversion and G_NL) gives
+     −0.10 … +0.13 %.
+   - **Explained** [D]. The residual grows with ℓ_cz/H, from −0.1 % at 0.17 to +0.14 % at 2.3 [I: a
+     finite-zone effect].
+2. **The independent dissipation check is below 1 for long zones** (0.979 at `as_s21_a7`). The
+   request expected both G∞ and the dissipation rate to equal G_c.
+   - Over the steady range the zone shortens: dℓ_cz/da_tip = −0.001 … −0.028.
+   - The same dissipation slope against the σ_c front is 1.0008–1.0072. The two slopes bracket 1, and
+     their gap grows with dℓ_cz/da_tip.
+   - [I] The deficit is the moving reference point of the check (D27 open item), not the calibration and
+     not the law. This is the same E6 value as in S4a.
+   - So the G∞ vs dissipation-rate comparison disagrees by 0.4–2.8 %. The disagreement comes from the
+     check's reference point and from the NLGEOM factor (item 1), not from the compliance calibration.
+3. **Matched-peak pairs are distinguished by G0(ℓ_inv)** (up to 6.3 %, above the floor). The request
+   expected [H] that they are not.
+   - G0(ℓ_inv) depends on the peak compliance u_peak/P_peak, and matched-peak pairs differ in u_peak:
+     the D18 rising-branch difference, 1.7–5 % of P.
+   - [I] This is not an identification of σ_c or α: the same u_peak is in the raw record. It does show
+     that G0(ℓ_inv) is not a function of ℓ_cz/H alone. At ℓ_cz/H ≈ 0.9 the long-tail law (σ_c 40, α 5)
+     gives 0.933 against 0.990 for σ_c 21, α −1.5.
+4. **Before the peak, the inversion falls below the table** in the first 38–93 frames of each record:
+   u/P < C(18), because of the NLGEOM stiffening.
+   - These frames are flagged, not clipped (38–93 frames in ABAQUS records, 41–96 in tslid.fe). Where
+     the inversion lies inside the table, ℓ − a0 ≥ 0.0005 mm.
+   - The large-displacement inversion also leaves the table in the first 27–70 frames (u ≤ 0.13 mm),
+     but only by ≤ 2.1e-5 relative to C_sec(18, u). That is within the u-interpolation of the secant
+     table and the D23 NLGEOM floor (5e-5). Before damage the record lies on the a0 column, as it
+     should; where it is inside the table, ℓ_LD − a0 ≥ 0 [D].
+   - The request expected ℓ > a0 before the peak; that holds only once the zone softening outweighs the
+     stiffening.
+
+## Gates (PHYSICS_GATES)
+
+| gate | outcome |
+|---|---|
+| G1 | G∞ is reported as a specimen energy release rate. K = 8500 is an assumed input, and the elastic calibration layer uses exactly it |
+| G2 | no new law. The calibration interface is elastic (K0 only, no damage card); E2 is not involved |
+| G3 | dissipation rates as S4a/E6. The calibration's elastic energy is consistent (P = dU/du to ≤ 1.7e-3) |
+| G4 | the plateau recovers G_c. The +0.4–0.7 % offset is explained (Unexpected 1). σ_c and α change the plateau by ≤ 0.06 % (below floor) |
+| G5 | every comparison is stated against the 0.08 % floor in G and, for G0(ℓ_inv), the peak-picking floor |
+| G6 | a_tip, ℓ_cz and Δℓ_eff are labelled simulation-only and appear in no estimator |
+| G7 | not applicable (no derivatives, no inversion loop) |
+| G8 | labels throughout. [H] results: plateau = G_c ✓ (after NLGEOM); G0(a0) < 1, → 1 as ℓ_cz → 0 ✓; G0(ℓ_inv) closer to G_c ✓; Δℓ_eff > 0 ✓ but not ∝ ℓ_cz (0.12–0.77 ℓ_cz); pairs equal ✗ for G0 (Unexpected 3); linearity ≤ 1e-4 ✓ at u = 1e-4, ✗ at 0.01 mm (first-order NLGEOM) |
+
+## Files
+
+| file | content |
+|---|---|
+| `calibration_table.csv` | C_P(a) at u = 1e-4 and 2e-4 mm, linearity, fit residual |
+| `calibration.json` | fit parameters, linearity, C′ comparisons, chosen representation (pchip), energy checks |
+| `calibration_dC.csv` | C′ at interior nodes: central difference, fit, pchip, and the CD truncation estimate |
+| `calibration_secant.csv` | P(a, u), C_sec, U for all 25 a × 36 u levels (elastic NLGEOM) |
+| `nl_elastic.csv` | G_NL, stencil factor, the method applied to the elastic runs (ℓ_inv − a, G_method/G_NL) |
+| `i0_records.csv` | one row per (solver, record): every quantity above, flags, floors |
+| `i0_table.csv`, `i0_pairs.csv` | the I0.3 table, the matched pairs (both solvers) |
+| `i0.pdf/png`, `i0_nl_elastic.pdf/png` | figures |
+| `decks/*.json` | calibration deck metadata (deck generator commit 8ed8a69) |
+| `MANIFEST.tsv` | scratch outputs with sha256 (not archived: `TSLID_ARCHIVE` unset) |
+
+Reproduce, from the repository root on Negishi:
+
+```bash
+ROOT=/scratch/negishi/basu56/tslid_runs/i0
+uv run --locked --extra fe python scripts/inverse/i0_calibrate.py build $ROOT/cal
+sbatch --account=tomar --partition=cpu --ntasks=1 --cpus-per-task=1 --mem=6G --time=01:00:00 \
+    --array=0-24 --job-name=i0_cal --output=$ROOT/cal/slurm-%A_%a.out scripts/inverse/run_i0.sh cal
+sbatch --account=tomar --partition=cpu --ntasks=1 --cpus-per-task=1 --mem=6G --time=00:30:00 \
+    --job-name=i0_apply --output=$ROOT/slurm-apply-%j.out scripts/inverse/run_i0.sh apply
+```
