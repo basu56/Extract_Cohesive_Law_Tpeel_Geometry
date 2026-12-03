@@ -75,6 +75,7 @@ class LargeDisp:
         self.U = U_nl
         self.C = np.full((len(self.A), len(self.U)), np.nan)
         self.G = np.full((len(self.A), len(self.U)), np.nan)
+        self.R = np.full((len(self.A), len(self.U)), np.nan)
         for r in sec:
             u = float(r["u"])
             k = np.nonzero(np.isclose(self.U, u, rtol=0, atol=1e-9))[0]
@@ -82,7 +83,10 @@ class LargeDisp:
                 self.C[np.searchsorted(self.A, float(r["a"])), k[0]] = float(r["C_sec"])
         for r in nlr:
             k = np.nonzero(np.isclose(self.U, float(r["u"]), rtol=0, atol=1e-9))[0][0]
-            self.G[np.searchsorted(self.A, float(r["a"])), k] = float(r["G_nl"])
+            # stencil-corrected G_NL: the 2 mm a-difference truncation error measured on the linear model
+            # (0.35-1.7 %) is removed; the raw G_nl would bias G_LD high by that amount
+            self.G[np.searchsorted(self.A, float(r["a"])), k] = float(r["G_nl_corr"])
+            self.R[np.searchsorted(self.A, float(r["a"])), k] = float(r["ratio_method_nl"])
         self.Gu2 = self.G / self.U[None, :] ** 2
         self.monotone = bool(np.all(np.diff(self.C, axis=0) > 0))
 
@@ -95,6 +99,12 @@ class LargeDisp:
         k = int(np.searchsorted(U, u))
         w = (u - U[k - 1]) / (U[k] - U[k - 1])
         return (1 - w) * self.C[:, k - 1] + w * self.C[:, k], ((1 - w) * self.Gu2[:, k - 1] + w * self.Gu2[:, k]) * u ** 2
+
+    def method_ratio(self, a, u):
+        """G_method / G_NL of the linear method applied to the elastic NLGEOM body (a, u), bilinear."""
+        from scipy.interpolate import RegularGridInterpolator
+        f = RegularGridInterpolator((self.A, self.U), self.R, bounds_error=False, fill_value=np.nan)
+        return f(np.column_stack([a, u]))
 
     def __call__(self, u, P):
         from scipy.interpolate import PchipInterpolator
@@ -165,10 +175,19 @@ def analyse(cal, solver, job, ld=None):
         out["diss_rate_ALLDMD"] = slope(xf[s], D1[s]) / (W * Gc)
         out["diss_rate_total"] = slope(xf[s], Dt[s]) / (W * Gc)
         out["Ginf_over_dissrate"] = out["plateau_med"] / out["diss_rate_total"]
+        # diagnostic for the E6 deficit (D27 open item): same slope against the sigma_c front, and the
+        # change of the zone length over the steady range (simulation-only)
+        out["diss_rate_total_vs_front"] = slope(x0[s], Dt[s]) / (W * Gc)
+        out["dlcz_datip"] = slope(xf[s], (x0 - xf)[s])
     # initiation estimates at the peak load
     out["G0_a0"] = float(g_inf(P[ipk], cal.dC(np.array([a0]))[0], W) / Gc)
     out["ell_peak"] = float(ell[ipk])
     out["G0_inv"] = float(G[ipk] / Gc)
+    # peak-picking floor: the peak frame is resolved to one increment (Delta u = 0.002 mm); change of the
+    # initiation estimates when the peak frame moves by +-1 increment
+    nb = [k for k in (ipk - 1, ipk + 1) if 0 <= k < n]
+    out["G0_inv_pm1"] = float(max(abs(G[k] - G[ipk]) for k in nb) / Gc) if nb else np.nan
+    out["G0_a0_pm1"] = float(max(abs(P[k] ** 2 - P[ipk] ** 2) for k in nb) * cal.dC(np.array([a0]))[0] / (2 * W) / Gc) if nb else np.nan
     out["ell_peak_minus_a0"] = float(ell[ipk] - a0)
     atip_pk = xf[ipk] if np.isfinite(xf[ipk]) else a0          # no traction-free point yet -> notch tip
     out["a_tip_peak"] = float(atip_pk)
@@ -201,6 +220,11 @@ def analyse(cal, solver, job, ld=None):
         out["LD_dl_eff_over_lcz"] = out["LD_dl_eff_steady"] / out["l_cz"]
         lp = (ell_ld - a0)[pre]
         out["LD_prepeak_ell_minus_a0_min"] = float(np.nanmin(lp)) if np.isfinite(lp).any() else np.nan
+        rat = ld.method_ratio(ell_ld, u)                      # NLGEOM bias of the linear method on this path
+        rs = rat[s]
+        out["NL_ratio_steady_med"] = float(np.nanmedian(rs)) if np.isfinite(rs).any() else np.nan
+        out["NL_ratio_peak"] = float(rat[ipk])
+        out["plateau_med_over_NL_ratio"] = float(np.nanmedian((G / rat)[s & (flag == 0)]) / Gc)
     series = dict(u=u, P=P, ell=ell, flag=flag, G=G, a_tip=xf, x0=x0, steady=s, ipk=ipk)
     if ell_ld is not None:
         series.update(ell_ld=ell_ld, G_ld=G_ld)
@@ -226,6 +250,9 @@ def pair_rows(recs, solver):
         row["above_floor_plateau"] = abs(row["d_plateau_med"]) > FLOOR_G
         row["above_floor_G0_a0"] = abs(row["d_G0_a0"]) > FLOOR_G
         row["above_floor_G0_inv"] = abs(row["d_G0_inv"]) > FLOOR_G
+        fl = max(ra["G0_inv_pm1"] / ra["G0_inv"], rb["G0_inv_pm1"] / rb["G0_inv"])
+        row["G0_inv_peak_floor"] = fl
+        row["above_peak_floor_G0_inv"] = abs(row["d_G0_inv"]) > fl
         row["d_l_cz_H"] = rb["l_cz_H"] - ra["l_cz_H"]
         rows.append(row)
     return rows
@@ -348,6 +375,8 @@ def main():
                          plateau_err_pct=a["plateau_err_pct"], G0_a0=a["G0_a0"], G0_inv=a["G0_inv"],
                          dl_eff_over_lcz=a["dl_eff_over_lcz"], diss_rate_total=a.get("diss_rate_total", np.nan),
                          LD_plateau_err_pct=100 * (a.get("LD_plateau_med", np.nan) - 1),
+                         NL_ratio_steady=a.get("NL_ratio_steady_med", np.nan),
+                         plateau_err_pct_over_NL=100 * (a.get("plateau_med_over_NL_ratio", np.nan) - 1),
                          LD_G0_inv=a.get("LD_G0_inv", np.nan), LD_dl_eff_over_lcz=a.get("LD_dl_eff_over_lcz", np.nan),
                          tslid_plateau_err_pct=t.get("plateau_err_pct", np.nan),
                          tslid_minus_abq_G0_inv=t.get("G0_inv", np.nan) - a["G0_inv"],

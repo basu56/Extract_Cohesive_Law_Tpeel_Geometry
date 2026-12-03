@@ -224,7 +224,7 @@ def cmd_fit(o):
                              ratio_lin_nl=G_lin / G_nl[i] if G_nl[i] > 0 else np.nan,
                              ratio_lincd_nl=G_lcd[i] / G_nl[i] if G_nl[i] > 0 else np.nan,
                              stencil=stencil[i], ell_inv=ell_m[i], ell_inv_minus_a=ell_m[i] - a_, inv_flag=flag_m[i],
-                             G_method=G_m[i],
+                             G_method=G_m[i], G_nl_corr=G_nl[i] / stencil[i],
                              ratio_method_nl=G_m[i] * stencil[i] / G_nl[i] if G_nl[i] > 0 else np.nan,
                              E_check=(rec[a_]["W_ext"][j] - rec[a_]["U"][j]) / rec[a_]["U"][j]))
     with open(os.path.join(o.resultsdir, "nl_elastic.csv"), "w", newline="") as fh:
