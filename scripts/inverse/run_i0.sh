@@ -2,7 +2,7 @@
 # run_i0.sh -- I0 energy-balance baseline (D33) on Negishi.  Submit from the repo (worktree) root.
 #   ROOT=/scratch/negishi/basu56/tslid_runs/i0
 #   uv run --locked --extra fe python scripts/inverse/i0_calibrate.py build $ROOT/cal   # login node, light
-#   sbatch --account=tomar --partition=cpu --ntasks=1 --cpus-per-task=2 --mem=16G --time=01:00:00 \
+#   sbatch --account=tomar --partition=cpu --ntasks=1 --cpus-per-task=1 --mem=6G --time=01:00:00 \
 #       --array=0-24 --job-name=i0_cal --output=$ROOT/cal/slurm-%A_%a.out scripts/inverse/run_i0.sh cal
 #   sbatch --account=tomar --partition=cpu --ntasks=1 --cpus-per-task=2 --mem=16G --time=00:30:00 \
 #       --job-name=i0_apply --output=$ROOT/slurm-apply-%j.out scripts/inverse/run_i0.sh apply
