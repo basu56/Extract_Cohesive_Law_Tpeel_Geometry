@@ -56,18 +56,73 @@ def slope(x, y):
     return float(np.polyfit(x, y, 1)[0])
 
 
-def nl_ratio_interp(path):
-    """(a, u) -> G_lin / G_NL from the elastic NLGEOM diagnostic (bilinear on the (a, u) grid)."""
-    from scipy.interpolate import RegularGridInterpolator
-    r = read_csv(path)
-    A, U = np.unique(r["a"]), np.unique(r["u"])
-    Z = np.full((len(A), len(U)), np.nan)
-    for a, u, z in zip(r["a"], r["u"], r["ratio_lin_nl"]):
-        Z[np.searchsorted(A, a), np.searchsorted(U, u)] = z
-    return RegularGridInterpolator((A, U), Z, bounds_error=False, fill_value=np.nan)
+class LargeDisp:
+    """Diagnostic large-displacement energy balance (not the requested method; reported separately) [I].
+
+    From the elastic NLGEOM calibration runs: the secant compliance C_sec(a, u) = u / P_el(a, u) and the
+    exact elastic energy release rate G_NL(a, u) = -(1/W) dU/da|_u on the (a, u) grid.  For a record frame
+    (u, P): l_LD solves C_sec(l, u) = u / P (pchip in a of the column linearly interpolated in u; below the
+    first level the linear column is used and G scales with u^2); G_LD = G_NL(l_LD, u)."""
+
+    def __init__(self, sec_csv, nl_csv):
+        def rd(path):
+            with open(path) as f:
+                rows = list(csv.DictReader(f))
+            return rows
+        sec, nlr = rd(sec_csv), rd(nl_csv)
+        self.A = np.unique([float(r["a"]) for r in sec])
+        U_nl = np.unique([float(r["u"]) for r in nlr])
+        self.U = U_nl
+        self.C = np.full((len(self.A), len(self.U)), np.nan)
+        self.G = np.full((len(self.A), len(self.U)), np.nan)
+        for r in sec:
+            u = float(r["u"])
+            k = np.nonzero(np.isclose(self.U, u, rtol=0, atol=1e-9))[0]
+            if len(k) and r["converged"] == "True":
+                self.C[np.searchsorted(self.A, float(r["a"])), k[0]] = float(r["C_sec"])
+        for r in nlr:
+            k = np.nonzero(np.isclose(self.U, float(r["u"]), rtol=0, atol=1e-9))[0][0]
+            self.G[np.searchsorted(self.A, float(r["a"])), k] = float(r["G_nl"])
+        self.Gu2 = self.G / self.U[None, :] ** 2
+        self.monotone = bool(np.all(np.diff(self.C, axis=0) > 0))
+
+    def columns(self, u):
+        U = self.U
+        if not np.isfinite(u) or u <= 0 or u > U[-1]:
+            return None, None
+        if u <= U[0]:
+            return self.C[:, 0], self.Gu2[:, 0] * u ** 2
+        k = int(np.searchsorted(U, u))
+        w = (u - U[k - 1]) / (U[k] - U[k - 1])
+        return (1 - w) * self.C[:, k - 1] + w * self.C[:, k], ((1 - w) * self.Gu2[:, k - 1] + w * self.Gu2[:, k]) * u ** 2
+
+    def __call__(self, u, P):
+        from scipy.interpolate import PchipInterpolator
+        ell = np.full(len(u), np.nan)
+        G = np.full(len(u), np.nan)
+        for i, (ui, Pi) in enumerate(zip(u, P)):
+            if not (Pi > 0):
+                continue
+            cc, gg = self.columns(ui)
+            if cc is None or not np.all(np.diff(cc) > 0):
+                continue
+            c = ui / Pi
+            if c < cc[0] or c > cc[-1]:
+                continue
+            f = PchipInterpolator(self.A, cc)
+            lo, hi = self.A[0], self.A[-1]
+            for _ in range(60):
+                mid = 0.5 * (lo + hi)
+                if f(mid) > c:
+                    hi = mid
+                else:
+                    lo = mid
+            ell[i] = 0.5 * (lo + hi)
+            G[i] = float(PchipInterpolator(self.A, gg)(ell[i]))
+        return ell, G
 
 
-def analyse(cal, solver, job, nl):
+def analyse(cal, solver, job, ld=None):
     rundir, name = where(solver, job)
     meta = json.load(open(os.path.join(rundir, name + ".json")))
     p = meta["params"]
@@ -131,14 +186,24 @@ def analyse(cal, solver, job, nl):
     half = pre & (P >= 0.5 * P[ipk])
     k = int(np.argmax(half)) if half.any() else ipk
     out["ell_minus_a0_at_half_peak"] = float(ell[k] - a0)
-    # geometric-nonlinearity diagnostic (elastic NLGEOM runs): G_lin/G_NL along the path [I]
-    if nl is not None:
-        rat = nl(np.column_stack([ell, u]))
-        rs = rat[s & (flag == 0)]
-        out["nl_ratio_steady_med"] = float(np.nanmedian(rs)) if np.isfinite(rs).any() else np.nan
-        out["nl_ratio_peak"] = float(rat[ipk])
-        out["plateau_med_nlcorr"] = float(np.nanmedian((G / rat)[s & (flag == 0)]) / Gc) if np.isfinite(rs).any() else np.nan
+    ell_ld = G_ld = None
+    if ld is not None:
+        ell_ld, G_ld = ld(u, P)
+        g = G_ld[s]
+        out["LD_plateau_med"] = float(np.nanmedian(g) / Gc) if np.isfinite(g).any() else np.nan
+        out["LD_plateau_p10"] = float(np.nanpercentile(g, 10) / Gc) if np.isfinite(g).any() else np.nan
+        out["LD_plateau_p90"] = float(np.nanpercentile(g, 90) / Gc) if np.isfinite(g).any() else np.nan
+        out["LD_n_nan_steady"] = int(np.sum(~np.isfinite(g)))
+        out["LD_G0_inv"] = float(G_ld[ipk] / Gc)
+        out["LD_ell_peak_minus_a0"] = float(ell_ld[ipk] - a0)
+        d = (ell_ld - xf)[s]
+        out["LD_dl_eff_steady"] = float(np.nanmedian(d)) if np.isfinite(d).any() else np.nan
+        out["LD_dl_eff_over_lcz"] = out["LD_dl_eff_steady"] / out["l_cz"]
+        lp = (ell_ld - a0)[pre]
+        out["LD_prepeak_ell_minus_a0_min"] = float(np.nanmin(lp)) if np.isfinite(lp).any() else np.nan
     series = dict(u=u, P=P, ell=ell, flag=flag, G=G, a_tip=xf, x0=x0, steady=s, ipk=ipk)
+    if ell_ld is not None:
+        series.update(ell_ld=ell_ld, G_ld=G_ld)
     return out, series
 
 
@@ -223,12 +288,15 @@ def main():
     cj = json.load(open(os.path.join(o.resultsdir, "calibration.json")))
     cal = Calibration(np.array(cj["a"]), np.array(cj["C"]), cj["Ep"], cj["W"], cj["H"], dmode=cj["dC_choice"])
     nlp = os.path.join(o.resultsdir, "nl_elastic.csv")
-    nl = nl_ratio_interp(nlp) if os.path.exists(nlp) else None
+    secp = os.path.join(o.resultsdir, "calibration_secant.csv")
+    ld = LargeDisp(secp, nlp) if (os.path.exists(secp) and os.path.exists(nlp)) else None
+    if ld is not None:
+        print("large-displacement diagnostic: grid %d a x %d u, C_sec monotone in a: %s" % (len(ld.A), len(ld.U), ld.monotone))
     recs, series = [], {}
     for solver in ("abaqus", "tslid"):
         for job in JOBS:
             try:
-                r, s = analyse(cal, solver, job, nl)
+                r, s = analyse(cal, solver, job, ld)
             except Exception as e:                    # reported, not dropped
                 print("FAILED %s %s: %r" % (solver, job, e))
                 recs.append(dict(solver=solver, job=job, status="failed: %r" % e))
@@ -251,8 +319,8 @@ def main():
         rows.append(dict(job=j, sigc=a["sigc"], alpha=a["alpha"], l_cz_H=a["l_cz_H"],
                          plateau_err_pct=a["plateau_err_pct"], G0_a0=a["G0_a0"], G0_inv=a["G0_inv"],
                          dl_eff_over_lcz=a["dl_eff_over_lcz"], diss_rate_total=a.get("diss_rate_total", np.nan),
-                         nl_ratio_steady=a.get("nl_ratio_steady_med", np.nan),
-                         plateau_err_pct_nlcorr=100 * (a.get("plateau_med_nlcorr", np.nan) - 1),
+                         LD_plateau_err_pct=100 * (a.get("LD_plateau_med", np.nan) - 1),
+                         LD_G0_inv=a.get("LD_G0_inv", np.nan), LD_dl_eff_over_lcz=a.get("LD_dl_eff_over_lcz", np.nan),
                          tslid_plateau_err_pct=t.get("plateau_err_pct", np.nan),
                          tslid_minus_abq_G0_inv=t.get("G0_inv", np.nan) - a["G0_inv"],
                          tslid_minus_abq_G0_a0=t.get("G0_a0", np.nan) - a["G0_a0"]))

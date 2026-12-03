@@ -194,31 +194,65 @@ def cmd_fit(o):
         note="gamma_from_load_line: gamma if a is measured from the load line x = H/2 instead of x = 0",
     )
     # ------------------------------------------------ nonlinear-elastic diagnostic
+    # G_NL(a, u) = -(1/W) dU/da at fixed u from the elastic NLGEOM runs; np.gradient = central differences
+    # inside, second-order one-sided at a = 18 and 66.  The same stencil on the linear model,
+    # U_lin = u^2 / (2 C(a)), gives G_lin_cd, so ratio_lincd_nl is free of the stencil error to leading order.
     rows = []
     aa = sorted(rec)
-    ulev = rec[aa[0]]["u"]
-    for i in range(1, len(aa) - 1):
-        am, a0_, ap = aa[i - 1], aa[i], aa[i + 1]
-        for j, u in enumerate(ulev):
-            if not (rec[am]["conv"][j] and rec[a0_]["conv"][j] and rec[ap]["conv"][j]):
-                continue
-            G_nl = -(rec[ap]["U"][j] - rec[am]["U"][j]) / (ap - am) / W
-            P = rec[a0_]["P"][j]
-            G_lin = P ** 2 * float(cal.dC(a0_, choice)) / (2 * W)
-            # same central difference on the linear model, to separate the difference error:
-            Cm, Cp = cal.C[i - 1], cal.C[i + 1]
-            G_lin_cd = (u ** 2 / 2.0) * (1 / Cm - 1 / Cp) / (ap - am) / W   # -(1/W) dU_lin/da at fixed u
-            rows.append(dict(a=a0_, u=u, P=P, C_sec=u / P, C_lin=cal.C[i], sec_vs_lin=(u / P) / cal.C[i] - 1,
-                             UR3=rec[a0_]["UR3"][j], G_nl=G_nl, G_lin=G_lin, G_lin_cd=G_lin_cd,
-                             ratio_lin_nl=G_lin / G_nl if G_nl > 0 else np.nan,
-                             ratio_lincd_nl=G_lin_cd / G_nl if G_nl > 0 else np.nan,
-                             E_check=(rec[a0_]["W_ext"][j] - rec[a0_]["U"][j]) / rec[a0_]["U"][j]))
+    nlev = min(len(rec[x]["u"]) for x in aa)                  # a deck that stopped early limits the levels
+    ulev = rec[aa[0]]["u"][:nlev]
+    A_ = np.array(aa, float)
+    Cl = np.array([cal.C[list(cal.a).index(x)] for x in aa])
+    for j, u in enumerate(ulev):
+        conv = np.array([rec[x]["conv"][j] for x in aa])
+        if not conv.all():
+            continue
+        Uj = np.array([rec[x]["U"][j] for x in aa])
+        G_nl = -np.gradient(Uj, A_, edge_order=2) / W
+        G_lcd = -np.gradient(u ** 2 / (2.0 * Cl), A_, edge_order=2) / W
+        # stencil factor of the a-differences on the linear model (u-independent): G_lin,cd / G_lin,exact
+        stencil = G_lcd / ((u ** 2) * cal.dC(A_, choice) / (2.0 * Cl ** 2 * W))
+        Pj = np.array([rec[x]["P"][j] for x in aa])
+        # the method itself applied to the elastic NLGEOM response (a and G_NL known exactly)
+        ell_m, flag_m = cal.inverse(u / Pj)
+        G_m = Pj ** 2 * cal.dC(ell_m, choice) / (2.0 * W)
+        for i, a_ in enumerate(aa):
+            P = rec[a_]["P"][j]
+            G_lin = P ** 2 * float(cal.dC(np.array([a_]), choice)[0]) / (2 * W)
+            rows.append(dict(a=a_, u=u, P=P, C_sec=u / P, C_lin=Cl[i], sec_vs_lin=(u / P) / Cl[i] - 1,
+                             UR3=rec[a_]["UR3"][j], G_nl=G_nl[i], G_lin=G_lin, G_lin_cd=G_lcd[i],
+                             ratio_lin_nl=G_lin / G_nl[i] if G_nl[i] > 0 else np.nan,
+                             ratio_lincd_nl=G_lcd[i] / G_nl[i] if G_nl[i] > 0 else np.nan,
+                             stencil=stencil[i], ell_inv=ell_m[i], ell_inv_minus_a=ell_m[i] - a_, inv_flag=flag_m[i],
+                             G_method=G_m[i],
+                             ratio_method_nl=G_m[i] * stencil[i] / G_nl[i] if G_nl[i] > 0 else np.nan,
+                             E_check=(rec[a_]["W_ext"][j] - rec[a_]["U"][j]) / rec[a_]["U"][j]))
     with open(os.path.join(o.resultsdir, "nl_elastic.csv"), "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows[0]))
         w.writeheader()
         for r in rows:
-            w.writerow({k: ("%.10g" % v) for k, v in r.items()})
-    summary["energy_check_max_rel"] = float(max(abs(r["E_check"]) for r in rows if r["u"] >= 0.05))
+            w.writerow({k: ("%.10g" % v) if isinstance(v, (float, np.floating)) else v for k, v in r.items()})
+    summary["energy_check_trapezoid_max_rel"] = float(max(abs(r["E_check"]) for r in rows if r["u"] >= 0.05))
+    # cleaner consistency check: P = dU/du, central difference over the uniform 0.05 mm levels
+    e2 = []
+    for a_ in aa:
+        u, P, U = rec[a_]["u"], rec[a_]["P"], rec[a_]["U"]
+        for j in range(1, len(u) - 1):
+            if u[j - 1] >= 0.05 - 1e-12 and abs((u[j + 1] - u[j]) - (u[j] - u[j - 1])) < 1e-9:
+                e2.append((U[j + 1] - U[j - 1]) / (u[j + 1] - u[j - 1]) / P[j] - 1)
+    summary["energy_check_P_dUdu_max_rel"] = float(np.max(np.abs(e2)))
+    # full secant table (every a, every u level): input of the large-displacement diagnostic in i0_apply.py
+    with open(os.path.join(o.resultsdir, "calibration_secant.csv"), "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["a", "u", "P", "C_sec", "U", "converged"])
+        for a_ in aa:
+            for j, u in enumerate(rec[a_]["u"]):
+                w.writerow(["%g" % a_, "%.10g" % u, "%.12g" % rec[a_]["P"][j], "%.12e" % (u / rec[a_]["P"][j]),
+                            "%.12e" % rec[a_]["U"][j], bool(rec[a_]["conv"][j])])
+    n_nc = sum(int((~rec[a_]["conv"]).sum()) for a_ in aa)
+    n_lv = {a_: len(rec[a_]["u"]) for a_ in aa}
+    summary["nonconverged_levels"] = n_nc
+    summary["levels_per_deck"] = sorted(set(n_lv.values()))
     with open(os.path.join(o.resultsdir, "calibration.json"), "w") as fh:
         json.dump(summary, fh, indent=2)
     print(json.dumps({k: v for k, v in summary.items() if k not in ("a", "C")}, indent=2))
