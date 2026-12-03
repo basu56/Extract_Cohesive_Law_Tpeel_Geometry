@@ -16,7 +16,10 @@ The job stopped once without merge (PHYSICS_GATES §3.6, review point A). The us
    planned D16 floor.
 3. `TSLID_ARCHIVE` is not set: MANIFEST.tsv stays as is (open item).
 
-Physics review: round 1 FLAG; round 2 PASS with three corrections, all applied; round 3 on this update.
+Physics review: round 1 FLAG; round 2 PASS with three corrections, all applied; round 3 (point A test)
+FLAG on two statements of the point A section (one circular [H], one misattributed [I]) and three stale
+entries. All are corrected below; the numbers were confirmed. **Not merged**: a FLAG in round 3 exceeds
+the two-round limit of run-task, so the merge waits for the user.
 
 ## Statement (one paragraph)
 
@@ -87,7 +90,7 @@ n_inc and delta.
 | C′ vs central difference of the table (interior nodes) | pick smaller | fit rms 2.0 %, max 9.2 %; **pchip rms 0.35 %, max 0.71 % → pchip** [D]. The CD reference's own truncation is 0.03–0.26 %. Fit vs pchip, dense: rms 3.0 %, max 17.5 % |
 | G3/E6 independent check (dissipation rate vs a_tip) | 2 % | 0.9789–0.9997 [D] (= S4a E6, `as_s21_a7` −2.1 %, D27) |
 | G4 plateau G∞ = G_c | ~1–2 % [H] | +0.40 … +0.66 % (linear); −0.07 … +0.14 % after the NLGEOM factor; −0.10 … +0.13 % (large-displacement variant) [D] |
-| G5 plateau vs floor (2 × 0.04 % in G) | — | offset above floor, explained (§ Unexpected 1); pair differences ≤ 0.06 % below floor [D] |
+| G5 plateau vs floor (2 × 0.04 % in G) | — | offset above floor: the mean ≈ 0.5 % explained by NLGEOM, the law-dependent 0.21 % spread not explained (open [H], § Unexpected 1, § Point A test); pair differences ≤ 0.06 % below floor [D] |
 | ABAQUS vs tslid.fe records | ≤ 1e-3 [H] | plateau 1.7e-4, G0(a0) 1.6e-4, G0(ℓ_inv) 3.0e-4, ℓ_peak 2.1e-3 mm, Δℓ_eff 0.017 mm [D] |
 | inversion out of range | report | steady range 0 frames; analysis window 38–93 (ABAQUS) / 41–96 (tslid) frames per record below C(18), all before the peak; 0 above C(66) inside the window, but 106–147 frames per record above C(66) after it (end-of-ligament failure; outside every estimator) [D] |
 | sensitivity of the plateau to the C′ representation (not-a-knot spline instead of pchip) | — | ≤ 1.5e-4 [D] (`scripts/inverse/i0_sensitivity.py` → `i0_sensitivity.csv`, as the two rows below) |
@@ -121,12 +124,14 @@ n_inc and delta.
   - No independent error bound on the NLGEOM factor itself exists.
 
 **Open items.**
-- `TSLID_ARCHIVE` is not set: the scratch outputs are listed in `MANIFEST.tsv` with checksums but not
-  archived (user to set the Depot path, DATA_POLICY).
+- `TSLID_ARCHIVE` is not set (D33 item 3): the scratch outputs are listed in `MANIFEST.tsv` with
+  checksums but not archived (user to set the Depot path, DATA_POLICY).
+- How to read the request's [H] "matched pairs give the same outputs within the floor" for G0(ℓ_inv):
+  12/12 pairs exceed the D16 floor and 8/12 the peak-picking floor (§ Matched pairs). Not resolved by
+  D33 (which only accepts the peak-picking floor as a diagnostic); user/Web.
 - The E6 steady range by the broken tip (D27): see Unexpected 2.
 - The law-to-law spread of the corrected plateau (0.21 %): open [H]. Not the non-steady zone in the 1/r
   form (§ Point A test).
-- `TSLID_ARCHIVE` unset (D33 item 3).
 - The method/elastic ratio leaves [1, 1.014] for a ≥ 54 mm (0.968–1.008 over a = 54–64, u ≤ 1.6).
   Not investigated: near the end of the ligament (≤ 22 mm left), partly inside the steady range
   (a_tip ≤ 61.2). The steady-path median (1.005) uses it there.
@@ -295,12 +300,21 @@ Results [D]:
 - With the large-displacement length ℓ_LD instead of ℓ_inv (information only): 1/r_LD = 1.0004–1.0241,
   difference spread 2.16 %. Same conclusion.
 - Frame-averaged corrected G∞ minus the dissipation rate against ℓ_inv = −0.70 … −0.73 % for all 21
-  laws. That is a spread of 0.03 %, below the floor.
-  - [I] Law by law, G∞ follows the cohesive dissipation per unit advance of the compliance length, up to
-    a law-independent −0.71 %. The constant is consistent with the NLGEOM shortening of ℓ_inv growing
-    with u.
-  - [H] The 0.21 % spread is therefore in the energy dissipated per unit ℓ_inv itself (0.28 % spread),
-    not an error of the estimator. Its mechanism is not identified.
+  laws. That is a spread of 0.03 %, below the floor. **This agreement is largely by construction**
+  (review round 3), so it is not evidence about the mechanism:
+  - [D] For any length defined by C(ℓ) = u/P, the Irwin–Kies balance is an identity:
+    W G∞ dℓ = dW_ext − d(Pu/2). On the records, the frame-averaged uncorrected G∞ equals
+    d(W_ext − Pu/2)/(W G_c dℓ_inv) to ≤ 9e-5 for all 21 laws (`ik_l` in `i0_pointA.csv`).
+  - [D] With dD = dW_ext − dALLSE, G∞ minus the dissipation rate per dℓ_inv is d(ALLSE − Pu/2)/dℓ_inv
+    (`se_l`): −0.20 … −0.22 % (uncorrected G∞ minus the rate: −0.195 … −0.218 %). The stored energy is
+    not Pu/2 (NLGEOM, and the elastic energy of the cohesive layer).
+  - [D] The −0.71 % constant is therefore ≈ −0.50 % from dividing G∞, but not the dissipation rate, by
+    the NLGEOM factor 1.0050, plus ≈ −0.21 % from that stored-energy term. (Round 3 corrected an
+    earlier [I] that attributed it to the NLGEOM shortening of ℓ_inv.)
+  - [I] The dissipation per dℓ_inv spreads by 0.28 % across laws, like the corrected plateau. Because
+    ℓ_inv is the estimator's own length, this comparison cannot tell whether the spread is an error of
+    the estimator or a physical effect (an earlier "therefore not an error of the estimator" was
+    circular and is withdrawn). **The mechanism stays open [H].**
   - Against ℓ_LD, the dissipation rate is 1.0001–1.0024.
 - The 1/r form overstates the effect roughly tenfold. [I] Zone shortening changes how fast a_tip and
   ℓ_inv advance, but the energy-release estimate does not scale with that rate ratio.

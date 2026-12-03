@@ -11,6 +11,11 @@ Per record (both solvers), over the steady range (D26 window, as i0_apply.py):
     diss_l       = d(ALLDMD + ALLVD + ALLCD) / (W d l_inv) / G_c   (dissipation rate against l_inv)
     diss_tip     = same against a_tip (= the E6-type check of i0_apply.py)
     r_LD, pred_LD, diss_LD = the same with the large-displacement length l_LD (information only)
+    plat_mean_u  = frame-averaged G_inf / G_c, uncorrected
+    ik_l         = d(W_ext - P u / 2) / (W d l_inv) / G_c  (Irwin-Kies identity for any l with C(l) = u/P:
+                   equals plat_mean_u up to the frame-averaging; review round 3)
+    se_l         = d(ALLSE - P u / 2) / (W d l_inv) / G_c  (stored energy minus Pu/2 per d l_inv; with
+                   dD = dW_ext - dALLSE this is plat_mean_u - diss_l up to ALLVD/ALLCD and averaging)
 Writes <resultsdir>/i0_pointA.csv and prints the comparison against the 0.08 % floor (2 x D16).
 """
 import csv
@@ -59,6 +64,13 @@ def main():
         row["plat_corr_minus_pred"] = row["plat_corr"] - row["pred"]
         row["plat_corr_minus_pred_LD"] = row["plat_corr"] - row["pred_LD"]
         row["plat_mean_c_minus_diss_l"] = row["plat_mean_c"] - row["diss_l"]
+        u, P = g("u"), g("P")
+        Wx, SE = r["W_ext"][:n], r["ALLSE"][:n]
+        row["plat_mean_u"] = float(np.mean(G[ok])) / Gc
+        row["ik_l"] = float(np.polyfit(ell[ok], (Wx - 0.5 * P * u)[ok], 1)[0]) / (W * Gc)
+        row["se_l"] = float(np.polyfit(ell[ok], (SE - 0.5 * P * u)[ok], 1)[0]) / (W * Gc)
+        row["plat_mean_u_minus_ik_l"] = row["plat_mean_u"] - row["ik_l"]
+        row["plat_mean_u_minus_diss_l"] = row["plat_mean_u"] - row["diss_l"]
         rows.append(row)
     with open(os.path.join(R, "i0_pointA.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, list(rows[0]))
@@ -84,6 +96,9 @@ def main():
               % (min(x["pred_LD"] for x in X), max(x["pred_LD"] for x in X), dl.min(), dl.max(), np.ptp(dl),
                  min(x["diss_LD"] for x in X), max(x["diss_LD"] for x in X)))
         print("mean_c - diss_l: range %+.5f..%+.5f (spread %.5f)" % (e.min(), e.max(), np.ptp(e)))
+        for k in ("plat_mean_u_minus_ik_l", "plat_mean_u_minus_diss_l", "se_l", "diss_l"):
+            v = np.array([x[k] for x in X])
+            print("%-26s range %+.5f..%+.5f (spread %.5f)" % (k, v.min(), v.max(), np.ptp(v)))
 
 
 if __name__ == "__main__":
