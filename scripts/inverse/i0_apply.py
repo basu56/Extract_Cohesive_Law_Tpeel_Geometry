@@ -280,6 +280,34 @@ def figure(recs, pairs, path):
     fig.savefig(path + ".png", dpi=220)
 
 
+def figure_nl(nlp, path):
+    """Supplementary: the linear method applied to the elastic NLGEOM calibration runs (a, G_NL known)."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    with open(nlp) as f:
+        rows = list(csv.DictReader(f))
+    fig, ax = plt.subplots(1, 2, figsize=(16 / 2.54, 6.5 / 2.54))
+    cols = {18: "#4C1F7A", 30: "#2166AB", 42: "#1F7D53", 54: "#E9762B", 66: "0.35"}
+    for a, c in cols.items():
+        rr = [r for r in rows if float(r["a"]) == a and float(r["u"]) >= 0.01]
+        u = np.array([float(r["u"]) for r in rr])
+        d = np.array([float(r["ell_inv_minus_a"]) for r in rr])
+        g = np.array([float(r["ratio_method_nl"]) for r in rr])
+        ax[0].plot(u, d, color=c, lw=1.4, label=r"$a$ = %d mm" % a)
+        ax[1].plot(u, g, color=c, lw=1.4)
+    ax[0].set_xlabel(r"$u$ (mm)")
+    ax[0].set_ylabel(r"$\ell_{inv} - a$ (mm)")
+    ax[1].set_xlabel(r"$u$ (mm)")
+    ax[1].set_ylabel(r"$G^\infty_{method} / G_{NL}$")
+    ax[0].legend(frameon=False, fontsize=7.5)
+    for x in ax:
+        x.tick_params(which="both", direction="in", top=True, right=True)
+    fig.tight_layout()
+    fig.savefig(path + ".pdf")
+    fig.savefig(path + ".png", dpi=220)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("resultsdir")
@@ -336,6 +364,8 @@ def main():
                             **{"%s__%s__%s" % (sv, j, k): np.asarray(v) for (sv, j), s in series.items()
                                for k, v in s.items()})
     figure(ok, pairs, os.path.join(o.resultsdir, "i0"))
+    if os.path.exists(nlp):
+        figure_nl(nlp, os.path.join(o.resultsdir, "i0_nl_elastic"))
     print("wrote", o.resultsdir)
 
 
