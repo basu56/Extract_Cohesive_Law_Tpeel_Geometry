@@ -12,7 +12,7 @@ and the newest files in `docs/sessions/`; at session end write a session log and
 ## What this project is
 
 PhD research (Dibya Jyoti Basu, Purdue AAE, advisor V. Tomar). Target journal:
-Computer Methods in Applied Mechanics and Engineering (CMAME). The work must be
+Mechanics of Materials (D32). The work must be
 defensible to a strong computational-mechanics audience; a clean, well-posed problem
 statement is the main selling point.
 
@@ -51,6 +51,14 @@ bridging or multi-stage laws yet; Phase 1 uses the one-parameter shape family in
    constraints in `docs/RESEARCH_PLAN.md` §4b (exact G_c, energy partition, global energy
    balance, dissipation = G_c × area, small viscous dissipation). Parameter ranges come
    from experimental evidence (§4a), not from convenience.
+9. **Physics before agreement.** Every implementation, run and interpretation is checked against
+   `docs/PHYSICS_GATES.md`. Never change the formulation, settings, data handling or tolerances to
+   improve agreement (PHYSICS_GATES §2); investigate contradictions (§3) and report them.
+10. **Autonomy and stops.** Requests are executed with `/run-task <request file>`. Work
+    autonomously within a request; stop at its stop point or at any STOP condition in
+    `.claude/commands/run-task.md`. Never start the next request without the user.
+
+Fracture constitutive law = the interface traction–separation law (D32). Macroscopic G_c(ℓ) or G_c(ℓ̇) is a different object.
 
 ## Cluster rules (Purdue HPC, SLURM)
 

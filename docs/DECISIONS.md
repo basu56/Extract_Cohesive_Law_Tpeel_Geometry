@@ -489,3 +489,35 @@ Observation operator D29 throughout (bins of 0.003 mm; pre-peak and full windows
 Stops: after I1a, after I1b–I1d, after I2.
 Instructions: `docs/inverse/I1_I2_INSTRUCTIONS.md`.
 Status: **agreed**.
+
+## 2026-12-03 — D32: Target paper, scope distinction, assumed inputs, noise, new studies
+Decision (user, on Claude Web's plan `MoM_research_and_repo_plan.md` §9):
+
+**Target.** Mechanics of Materials, tentative title "Accelerating inverse modeling of fracture
+through a differentiable framework". Supersedes the CMAME target in CLAUDE.md. Experimental data
+remain out of scope (later JMPS paper).
+
+**Scope distinction.** In this project, "fracture constitutive law" means the interface
+traction–separation law σ(δ) (strength σ_c, fracture energy G_c, softening shape α). The
+companion IJF paper characterizes macroscopic behaviour (G_c against crack length or crack
+speed) and recovers no traction–separation law. The two are never conflated in code, results or
+text. The IJF *method* (macroscopic energy balance) enters this project only as the baseline I0,
+applied to synthetic records; no IJF data, set-up or noise level is used.
+
+**K.** K = E_a/t is a physical, assumed input, not a numerical penalty and not identified.
+E_a will be taken from a cited literature value (source TBD by the user and Claude Web); until
+then E_a = 3400 MPa stays labelled "assumed, unsourced". This corrects the phrase "K0 … a
+numerical penalty" in I1_I2_INSTRUCTIONS.md; the value 8500 MPa/mm is unchanged.
+
+**Noise.** The noise level s is a study variable, not a property of a particular experiment.
+For independent Gaussian noise the Cramér–Rao bounds scale exactly with s, so the bound is
+reported per unit s/P_peak; Monte Carlo is used to find where the linear (Fisher) prediction stops
+holding. The I1b levels (1e-3, 1e-4 P_peak) remain as two points of this range.
+
+**New studies.** I0 (energy-balance baseline on synthetic records), O1 (gauge-point opening as an
+additional observable), N1 (nuisance parameters), I1e (ABAQUS-based inversion loop with timing).
+Instructions: `docs/requests/`. Reserved decision numbers: D33 I0, D34 O1, D35 N1,
+D36 I1e. Workflow: `docs/requests/WORKFLOW.md`.
+
+**Licence.** Deferred to the public release.
+Status: **agreed**.

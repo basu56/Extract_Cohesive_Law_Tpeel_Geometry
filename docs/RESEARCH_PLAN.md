@@ -110,7 +110,7 @@ physically grounded:
 | quantity | range | source / status |
 |---|---|---|
 | G_c | 0.1 – 0.4 N/mm (reference 0.40) | experimental evidence, user [agreed] |
-| K | 8500 MPa/mm | E_a/t, E_a = 3400 MPa assumed [needs source] |
+| K | 8500 MPa/mm | E_a/t; E_a = 3400 MPa assumed, literature source pending (D32); physical input, not identified. |
 | σ_c | lower/upper TBD; hard cap √(2 G_c K) = 41–82 MPa | adhesive strength data TBD |
 | α | TBD (≥ 0 at least) | single-element test |
 

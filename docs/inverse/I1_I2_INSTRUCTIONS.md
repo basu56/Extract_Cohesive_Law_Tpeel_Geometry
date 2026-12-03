@@ -1,5 +1,8 @@
 # Inverse phase — Claude Code instructions for I1 (parametric inversion) and I2 (identifiability map)
 
+> 2026-12-03 (D32): K is a physical assumed input (E_a/t), not a numerical penalty; noise
+> levels are points of a studied range. Everything else unchanged.
+
 Written by Claude Web, 2026-11-15. Session log: `docs/sessions/2026-11-15_web_inverse-plan.md`.
 Decision: D31 (inverse phase I1–I2 design).
 
