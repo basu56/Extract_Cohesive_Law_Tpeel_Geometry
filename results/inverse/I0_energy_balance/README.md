@@ -9,11 +9,14 @@ not a traction–separation law and nothing below calls it a fracture constituti
 
 ## Status
 
-**Stopped without merge** (run-task STOP: PHYSICS_GATES §3.6). Physics review: round 1 FLAG, round 2
-PASS with three corrections, all applied. The reviewer's point A was left to the user: the law-to-law
-spread of the NLGEOM-corrected plateau (0.21 %, above the 0.08 % floor, rising with ℓ_cz/H) is not
-explained, and no independent error bound exists for the NLGEOM factor. Decide: accept it as an open [H],
-or ask for a targeted check.
+The job stopped once without merge (PHYSICS_GATES §3.6, review point A). The user decided (D33):
+1. Test one mechanism for point A from existing outputs, the non-steady zone. Result: **not
+   reproduced**, so the spread stays an open [H] (§ Point A test).
+2. The ±1-increment peak-picking floor is accepted as a reported diagnostic, always shown next to the
+   planned D16 floor.
+3. `TSLID_ARCHIVE` is not set: MANIFEST.tsv stays as is (open item).
+
+Physics review: round 1 FLAG; round 2 PASS with three corrections, all applied; round 3 on this update.
 
 ## Statement (one paragraph)
 
@@ -121,7 +124,9 @@ n_inc and delta.
 - `TSLID_ARCHIVE` is not set: the scratch outputs are listed in `MANIFEST.tsv` with checksums but not
   archived (user to set the Depot path, DATA_POLICY).
 - The E6 steady range by the broken tip (D27): see Unexpected 2.
-- Whether the request's [H] "matched pairs do not differ" should be read for G0(ℓ_inv): see Unexpected 3.
+- The law-to-law spread of the corrected plateau (0.21 %): open [H]. Not the non-steady zone in the 1/r
+  form (§ Point A test).
+- `TSLID_ARCHIVE` unset (D33 item 3).
 - The method/elastic ratio leaves [1, 1.014] for a ≥ 54 mm (0.968–1.008 over a = 54–64, u ≤ 1.6).
   Not investigated: near the end of the ligament (≤ 22 mm left), partly inside the steady range
   (a_tip ≤ 61.2). The steady-path median (1.005) uses it there.
@@ -236,8 +241,9 @@ Floor in G: 0.08 % (2 × 0.04 % in P, D16). For G0(ℓ_inv), also the ±1-increm
        near the start of the window, falling below 0.1 % only after δ ≈ 0.48 mm
        (`results/phase1b_alpha/README.md`).
      - Matched pairs differ by ≤ 0.06 % in the plateau. The cause of the spread stays an open [H].
-     - **This is an above-floor result that the job does not explain (PHYSICS_GATES §3.6): the job stops
-       here without merging, for the user's decision.**
+     - This above-floor result is not explained (PHYSICS_GATES §3.6). The non-steady-zone mechanism
+       was tested on the user's request and does not reproduce it (§ Point A test). It is kept as an
+       open [H] (D33).
 2. **The independent dissipation check is below 1 for long zones** (0.979 at `as_s21_a7`). The
    request expected both G∞ and the dissipation rate to equal G_c.
    - Over the steady range the zone shortens: dℓ_cz/da_tip = −0.001 … −0.028.
@@ -267,6 +273,37 @@ Floor in G: 0.08 % (2 × 0.04 % in P, D16). For G0(ℓ_inv), also the ±1-increm
      should; where it is inside the table, ℓ_LD − a0 ≥ 0 [D].
    - The request expected ℓ > a0 before the peak; that holds only once the zone softening outweighs the
      stiffening.
+
+## Point A test — non-steady zone (D33, existing outputs only)
+
+Script `scripts/inverse/i0_pointA.py` → `i0_pointA.csv` (both solvers; ABAQUS numbers shown, tslid.fe
+agree to ≤ 1e-4). Over the steady range of each record:
+- r = dℓ_inv/da_tip (linear fit; a_tip simulation-only);
+- prediction G∞/G_c ≈ 1/r, to be compared with the NLGEOM-corrected plateau;
+- the dissipation rate d(ALLDMD + ALLVD + ALLCD)/(W dℓ_inv), compared with the frame-averaged corrected
+  G∞.
+
+Decision rule (user): if 1/r reproduces the law-to-law spread of the corrected plateau to within the
+0.08 % floor, label the spread [D] "finite-zone (non-steady zone) effect" (Bao & Suo 1992); otherwise
+keep it as an open [H].
+
+Results [D]:
+- r = 0.9704–0.9938, so 1/r = 1.0063–1.0305 (spread 2.43 %). The corrected plateau is 0.9993–1.0014
+  (spread 0.21 %).
+- Corrected plateau − 1/r = −0.70 … −2.92 %, spread 2.22 %: about 28× the floor. **The prediction
+  does not reproduce the spread. The spread stays an open [H].**
+- With the large-displacement length ℓ_LD instead of ℓ_inv (information only): 1/r_LD = 1.0004–1.0241,
+  difference spread 2.16 %. Same conclusion.
+- Frame-averaged corrected G∞ minus the dissipation rate against ℓ_inv = −0.70 … −0.73 % for all 21
+  laws. That is a spread of 0.03 %, below the floor.
+  - [I] Law by law, G∞ follows the cohesive dissipation per unit advance of the compliance length, up to
+    a law-independent −0.71 %. The constant is consistent with the NLGEOM shortening of ℓ_inv growing
+    with u.
+  - [H] The 0.21 % spread is therefore in the energy dissipated per unit ℓ_inv itself (0.28 % spread),
+    not an error of the estimator. Its mechanism is not identified.
+  - Against ℓ_LD, the dissipation rate is 1.0001–1.0024.
+- The 1/r form overstates the effect roughly tenfold. [I] Zone shortening changes how fast a_tip and
+  ℓ_inv advance, but the energy-release estimate does not scale with that rate ratio.
 
 ## Deviations from the plan (logged after the review, round 1)
 
@@ -320,6 +357,7 @@ Floor in G: 0.08 % (2 × 0.04 % in P, D16). For G0(ℓ_inv), also the ±1-increm
 | `calibration_secant.csv` | P(a, u), C_sec, U for all 25 a × 36 u levels (elastic NLGEOM) |
 | `nl_elastic.csv` | G_NL, stencil factor, the method applied to the elastic runs (ℓ_inv − a, G_method/G_NL) |
 | `i0_records.csv` | one row per (solver, record): every quantity above, flags, floors |
+| `i0_pointA.csv` | point A test: r, 1/r, dissipation rates against ℓ_inv, a_tip and ℓ_LD (`i0_pointA.py`) |
 | `i0_sensitivity.csv` | C′-representation and ℓ_LD < 54 sensitivities, out-of-range counts (`i0_sensitivity.py`) |
 | `i0_table.csv`, `i0_pairs.csv` | the I0.3 table, the matched pairs (both solvers) |
 | `i0.pdf/png`, `i0_nl_elastic.pdf/png` | figures |
