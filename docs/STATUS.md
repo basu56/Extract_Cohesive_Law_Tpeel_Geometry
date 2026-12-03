@@ -1,6 +1,6 @@
 # Project status (handoff page)
 
-_Last updated: 2026-11-15 (S4a) by Claude Code. Overwrite this page each session._
+_Last updated: 2026-12-03 (I0, see the last update section) by Claude Code. Overwrite this page each session._
 
 ## Where we are
 
@@ -232,3 +232,21 @@ Git: the Negishi clone now tracks `main` (its old `master` branch is stale; leav
 ## Update — Claude Web, 2026-11-15 (inverse phase plan)
 - Next phase instructions: `docs/inverse/I1_I2_INSTRUCTIONS.md`, with log `docs/INVERSE_LOG.md`.
 - Start after the D30 close-out review. Order: I1a → stop → I1b–I1d → stop → I2.0–I2d → stop.
+
+## Update — Claude Code, 2026-12-03 (I0 energy-balance baseline, D33; merged)
+Results: `results/inverse/I0_energy_balance/README.md`; log `docs/INVERSE_LOG.md` (I0); decision D33.
+- [D] Irwin–Kies G∞ = P²C′(ℓ)/(2W) with ℓ from a pchip compliance calibration (25 elastic tslid.fe
+  decks, a0 18–66) recovers G_c from the 21 laws: plateau 1.0040–1.0066. The mean +0.5 % is the
+  first-order geometric nonlinearity of the T-peel (factor 1.0050 for every law); corrected −0.07 …
+  +0.14 %.
+- [D] The remaining law-to-law spread (0.21 %) is unchanged on a common ℓ interval and above the
+  same-ℓ solver floor (0.08 %): ≈ 0.1 % in P at the same compliance. [H] Its mechanism is open
+  (NLGEOM, non-steady zone in 1/r form and different ℓ ranges rejected). Floors (D33): estimator
+  0.43 / 0.79 % for G∞ at different ℓ, solver 0.08 % at the same ℓ.
+- [D] σ_c and α are not determined: G0(a0)/G_c 0.63–0.97, G0(ℓ_inv)/G_c 0.875–1.001 against
+  ℓ_cz/H 0.17–2.3; Δℓ_eff/ℓ_cz 0.12–0.77. Matched-peak pairs differ in G0(ℓ_inv) by 0.25–6.3 %
+  (request [H] refuted): the balance maps u_peak to an effective length, not to σ_c or α.
+- Physics review: 4 rounds (round 4 authorised by the user), see README. Tag checkpoint/i0-20261203.
+- Open: TSLID_ARCHIVE unset (outputs in MANIFEST.tsv only); mechanism of the 0.21 % spread; method
+  ratio for a ≥ 54 mm; E6 steady range by the broken tip (D27).
+- Next: user's scientific review of I0 (stop point). Do not start another request without the user.

@@ -527,3 +527,35 @@ D32a: Negishi–GitHub direct access via deploy key; bare-repo/Bell relay retire
 The Negishi clone pushes to and pulls from GitHub directly (repo-scoped deploy key with write
 access); GitHub `main` is the only source of truth. The scratch bare repo stays on disk, unused.
 Status: **agreed**.
+
+## 2026-12-03 — D33: I0 energy-balance baseline — user decisions on the stop points
+Context: `results/inverse/I0_energy_balance/README.md` (branch `i0`). The job stopped twice before merge
+(PHYSICS_GATES §3.6: the NLGEOM-corrected plateau spreads 0.21 % across laws, above the 0.08 % solver
+floor, unexplained). Decisions (user):
+
+1. **Point A, non-steady zone.** Test from existing outputs: r = dℓ_inv/da_tip, prediction
+   G∞/G_c ≈ 1/r after the 1.0050 NLGEOM factor; label [D] "finite-zone effect" (Bao & Suo 1992) only if
+   it reproduces the spread within the floor. Outcome [D]: 1/r = 1.0063–1.0305 (spread 2.4 %) against
+   an observed 0.21 %; **rejected**. The agreement of G∞ with the dissipation per dℓ_inv (0.03 %) is
+   largely an Irwin–Kies identity (review round 3) and is not evidence about the mechanism.
+2. **Peak-picking floor.** The ±1-increment floor for G0 is a reported diagnostic, always shown next to
+   the planned D16 floor, never instead of it.
+3. **TSLID_ARCHIVE** is not set; `MANIFEST.tsv` stays as is (open item).
+4. **Common-interval check and estimator floor.** The estimator floor for G∞ is the C′ accuracy
+   (pchip vs central difference) 0.35 % rms / 0.71 % max on top of the 0.08 % solver floor, i.e.
+   0.43 % / 0.79 %; G5 uses it for law-to-law comparisons of G∞. Outcome [D]: over the common ℓ_inv
+   interval [34.70, 57.86] mm the spread is 0.216 % (own ranges 0.209 %), still correlated with ℓ_cz/H
+   (0.95). The user's rule (within the estimator floor → label "estimator error sampled over
+   different ℓ ranges") was not applied: the unchanged spread on a common interval rules out that
+   mechanism (Claude Code; review round 4 confirmed). **Amended after review round 4 (user agreed):**
+   the estimator floor applies to G∞ comparisons at different ℓ (e.g. G0(ℓ_inv) pairs); comparisons at
+   the same ℓ use the 0.08 % solver floor, because the C′ error cancels. The 0.21 % spread is then an
+   above-floor law-dependent difference (≈ 0.1 % in P at the same compliance; 0.10–0.48 % at a single
+   ℓ); its mechanism stays an open [H] (rejected: NLGEOM factor, non-steady zone in 1/r form, different
+   ℓ ranges; possible: finite-zone bias of P²C′/(2W), σ_c/α effect on the post-peak load).
+6. **a ≥ 54 mm method ratio** (0.968–1.008): open item, not investigated.
+7. **Review rounds.** A fourth physics-review round was authorised as an exception to the two-round
+   limit; merge if it passes or if its only remaining FLAG is the spread kept as a documented open [H].
+8. **Merge.** Review round 4 FLAG (the floor in item 4) resolved by the user's agreement to the
+   amendment; merge authorised.
+Status: **agreed**.

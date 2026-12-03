@@ -19,9 +19,12 @@ The job stopped once without merge (PHYSICS_GATES §3.6, review point A). The us
 Further user decisions (D33, after review round 3):
 4. Common-interval check of the spread, and an explicit estimator floor for G∞ used in G5
    (§ Common-interval test). Result: the spread is **unchanged** on a common ℓ_inv interval
-   (0.216 % vs 0.209 %). It is below the estimator floor (0.43 %), but the common-interval test rules
-   out the "different ℓ ranges" mechanism, so that label is **not** applied (see the section). The
-   spread stays an open [H].
+   (0.216 % vs 0.209 %). The common-interval test rules out the "different ℓ ranges" mechanism, so
+   that label is **not** applied (see the section). Floors, as amended by the user after review
+   round 4: the estimator floor 0.43 % / 0.79 % applies to G∞ comparisons at different ℓ (e.g. the
+   G0(ℓ_inv) pairs); comparisons at the same ℓ use the 0.08 % solver floor, because the C′ error
+   cancels there. The spread is above that floor: an above-floor law-dependent difference with an
+   open mechanism [H].
 5. Matched pairs: the request's [H] (same G0(ℓ_inv) within the floor) is refuted. Recorded as a finding
    (§ Matched pairs).
 6. The a ≥ 54 mm method ratio stays an open item, not investigated.
@@ -35,8 +38,9 @@ not change the spread: 0.216–0.242 %; at a single ℓ the law-to-law spread is
 0.26 %). But the [D] "below the estimator floor, so not a resolvable law-to-law difference of G∞"
 contradicts the test: at a common ℓ the C′ error that makes up the 0.43 % floor cancels, so the
 applicable floor is the 0.08 % solver floor and the spread (≈ 0.1 % in P at the same compliance) is
-above it. That statement conflicts with D33 item 4 (estimator floor in G5 for law-to-law G∞) and is left
-unchanged for the user's decision. **Not merged** (a FLAG other than the documented open [H]).
+above it. The user adopted the recommendation (estimator floor for different ℓ, solver floor for the
+same ℓ; D33 item 4 amended) and the statement was corrected in the Statement, the G5 row, Open items,
+Unexpected 1 and the Common-interval test. Merged on the user's instruction.
 
 ## Statement (one paragraph)
 
@@ -47,13 +51,14 @@ p10–p90 range within a record is ≤ 0.27 %, and the matched pairs differ by �
 cannot represent (load applied at the top of a rotating 15.4 mm leg). The method applied to the elastic
 NLGEOM specimen overestimates the elastic G by a factor 1.0050 (±1e-4 across laws) along the records'
 steady paths. Removing that factor leaves −0.07 … +0.14 %.
-[D] The remaining law-to-law spread (0.21 %) rises with ℓ_cz/H. It is above the 0.08 % solver floor but
-below the 0.43 % estimator floor for G∞ (C′ accuracy 0.35 % rms + 0.08 %; § Common-interval test), so it
-is not a resolvable law-to-law difference of G∞. It persists unchanged (0.216 %) when every law is
-evaluated over the same ℓ_inv interval, where the C′ error is common to all laws.
+[D] The remaining law-to-law spread (0.21 %) rises with ℓ_cz/H. It persists unchanged (0.216 %) when
+every law is evaluated over the same ℓ_inv interval, where the C′ error cancels; there the applicable
+floor is the 0.08 % solver floor, and the spread is above it (§ Common-interval test). It is a
+law-dependent difference in P (≈ 0.1 %) at the same compliance.
 [H] Its mechanism is open. Tested and rejected: the NLGEOM factor (the same for every law), the
 non-steady zone in the 1/r form (predicts 2.4 %, observed 0.21 %) and the sampling of different ℓ
-ranges (common-interval test).
+ranges (common-interval test). Still possible: a finite-zone bias of P²C′/(2W) and a σ_c/α effect on
+the post-peak load (G4 → PHYSICS_GATES §3, open).
 [D] The energy balance does not determine σ_c or α. Its outputs are G_c (plateau) and functions of the
 peak point (P_peak, u_peak) of the record:
 - G0(a0)/G_c = 0.63–0.97 (±≈1 % from C′ at the table end, a0 = 18): the initiation estimate at the
@@ -111,7 +116,7 @@ n_inc and delta.
 | C′ vs central difference of the table (interior nodes) | pick smaller | fit rms 2.0 %, max 9.2 %; **pchip rms 0.35 %, max 0.71 % → pchip** [D]. The CD reference's own truncation is 0.03–0.26 %. Fit vs pchip, dense: rms 3.0 %, max 17.5 % |
 | G3/E6 independent check (dissipation rate vs a_tip) | 2 % | 0.9789–0.9997 [D] (= S4a E6, `as_s21_a7` −2.1 %, D27) |
 | G4 plateau G∞ = G_c | ~1–2 % [H] | +0.40 … +0.66 % (linear); −0.07 … +0.14 % after the NLGEOM factor; −0.10 … +0.13 % (large-displacement variant) [D] |
-| G5 plateau vs floor (solver 2 × 0.04 % in G; estimator 0.43 % rms-based / 0.79 % max-based, D33) | — | offset above both floors: the mean ≈ 0.5 % explained by NLGEOM. The law-dependent 0.21 % spread is above the solver floor, below the estimator floor; mechanism open [H] (§ Unexpected 1, § Point A test, § Common-interval test). Pair differences ≤ 0.06 % below both floors [D] |
+| G5 plateau vs floor (solver 2 × 0.04 % in G for same-ℓ comparisons; estimator 0.43 % rms-based / 0.79 % max-based for different ℓ, D33) | — | the mean ≈ 0.5 % offset is explained by NLGEOM. The law-dependent 0.21 % spread is a same-ℓ comparison (common-interval test): above the solver floor; mechanism open [H] (§ Unexpected 1, § Point A test, § Common-interval test). Plateau pair differences ≤ 0.06 %, below the solver floor [D] |
 | ABAQUS vs tslid.fe records | ≤ 1e-3 [H] | plateau 1.7e-4, G0(a0) 1.6e-4, G0(ℓ_inv) 3.0e-4, ℓ_peak 2.1e-3 mm, Δℓ_eff 0.017 mm [D] |
 | inversion out of range | report | steady range 0 frames; analysis window 38–93 (ABAQUS) / 41–96 (tslid) frames per record below C(18), all before the peak; 0 above C(66) inside the window, but 106–147 frames per record above C(66) after it (end-of-ligament failure; outside every estimator) [D] |
 | sensitivity of the plateau to the C′ representation (not-a-knot spline instead of pchip) | — | ≤ 1.5e-4 [D] (`scripts/inverse/i0_sensitivity.py` → `i0_sensitivity.csv`, as the two rows below) |
@@ -148,7 +153,7 @@ n_inc and delta.
 - `TSLID_ARCHIVE` is not set (D33 item 3): the scratch outputs are listed in `MANIFEST.tsv` with
   checksums but not archived (user to set the Depot path, DATA_POLICY).
 - The E6 steady range by the broken tip (D27): see Unexpected 2.
-- The law-to-law spread of the corrected plateau (0.21 %, below the estimator floor): mechanism open
+- The law-to-law spread of the corrected plateau (0.21 %, above the same-ℓ solver floor): mechanism open
   [H]. Not the non-steady zone in the 1/r form (§ Point A test), not the sampling of different ℓ ranges
   (§ Common-interval test).
 - The method/elastic ratio leaves [1, 1.014] for a ≥ 54 mm (0.968–1.008 over a = 54–64, u ≤ 1.6).
@@ -274,8 +279,8 @@ Floor in G: 0.08 % (2 × 0.04 % in P, D16). For G0(ℓ_inv), also the ±1-increm
      - Matched pairs differ by ≤ 0.06 % in the plateau. The cause of the spread stays an open [H].
      - This above-floor result is not explained (PHYSICS_GATES §3.6). The non-steady-zone mechanism
        was tested on the user's request and does not reproduce it (§ Point A test). Sampling of
-       different ℓ ranges is ruled out (§ Common-interval test). The spread is below the estimator
-       floor (0.43 %). It is kept as an open [H] (D33).
+       different ℓ ranges is ruled out (§ Common-interval test). At the same ℓ the spread is above the
+       0.08 % solver floor. It is kept as an open [H] (D33).
 2. **The independent dissipation check is below 1 for long zones** (0.979 at `as_s21_a7`). The
    request expected both G∞ and the dissipation rate to equal G_c.
    - Over the steady range the zone shortens: dℓ_cz/da_tip = −0.001 … −0.028.
@@ -355,9 +360,10 @@ the full-range corrected plateau).
 
 **Estimator floor for G∞ (D33)** [D]: C′ accuracy of the pchip against the central difference of the
 table, 0.35 % rms / 0.71 % max (§ Verification), on top of the 0.08 % solver floor: **0.43 %
-(rms-based) / 0.79 % (max-based)**. G5 uses it for law-to-law comparisons of G∞. [I] This floor is
-conservative when the compared values are taken at the same ℓ: a C′(ℓ) error then multiplies every
-law's G∞ by the same factor. It is the relevant floor when the ℓ ranges differ (and for G0(ℓ_inv) of
+(rms-based) / 0.79 % (max-based)**. G5 uses it for law-to-law comparisons of G∞ **at different ℓ**.
+At the same ℓ a C′(ℓ) error multiplies every law's G∞ by the same factor and cancels, so same-ℓ
+comparisons use the 0.08 % solver floor (D33 item 4 as amended after review round 4). The estimator
+floor is the relevant one when the ℓ ranges differ (and for G0(ℓ_inv) of
 pairs, whose ℓ_peak differ by up to 0.75 mm). The central-difference reference itself carries a
 truncation of 0.03–0.26 %.
 
@@ -367,7 +373,9 @@ Results [D] (ABAQUS; tslid.fe agree to ≤ 1e-4):
 - Corrected plateau over the common interval: 0.99920–1.00136, **spread 0.216 %** (each law's own
   range: 0.209 %; uncorrected: 0.231 %). Per law it changes by ≤ 9e-5. It still rises with ℓ_cz/H
   (correlation 0.95).
-- The spread is below the estimator floor (0.43 %) and above the solver floor (0.08 %).
+- The spread is above the solver floor (0.08 %), which applies at the same ℓ. Review round 4 found the
+  same at a single ℓ: law-to-law spread 0.10–0.48 % (median 0.26 %) on a common ℓ grid; frame
+  weighting changes the interval spread only within 0.216–0.242 %.
 
 Decision rule (user): if the common-interval spread falls within the estimator floor, label the 0.21 %
 spread [D] "estimator (calibration-slope) error sampled over different ℓ ranges, not a physical effect";
@@ -376,12 +384,13 @@ otherwise keep it as an open [H].
   computation contradicts it. Over a common ℓ interval the calibration-slope error is the same for every
   law, and if the spread came from sampling different ℓ ranges it would shrink there. It does not
   (0.209 % → 0.216 %).
-- Recorded instead [D]: the 0.21 % spread is below the estimator floor, so it is **not a resolvable
-  law-to-law difference of G∞**. It is not caused by the different ℓ ranges.
+- Recorded instead [D]: the 0.21 % spread is **a law-dependent difference in P (≈ 0.1 %) at the same
+  compliance, above the solver floor**. It is not caused by C′ error or by different ℓ ranges.
 - [H] Its mechanism stays open. Tested and rejected: the NLGEOM factor, the non-steady zone in the 1/r
   form (predicts 2.4 %, observed 0.21 %) and different ℓ ranges. Not ruled out: the σ_c/α dependence of
   post-peak P (§ Unexpected 1).
-- This departs from the literal wording of user decision 1 and is reported to the user.
+- This departs from the literal wording of user decision 1. It was reported to the user, who agreed
+  (D33 item 4 as amended).
 
 ## Deviations from the plan (logged after the review, round 1)
 
@@ -420,7 +429,7 @@ otherwise keep it as an open [H].
 | G2 | no new law. The calibration interface is elastic (K0 only, no damage card); E2 is not involved |
 | G3 | dissipation rates as S4a/E6. The calibration's elastic energy is consistent (P = dU/du to ≤ 1.7e-3) |
 | G4 | the plateau recovers G_c. Mean +0.5 % offset explained (NLGEOM); law-dependent 0.21 % spread [H], not explained (Unexpected 1). σ_c and α change the plateau by ≤ 0.06 % (below floor) |
-| G5 | every comparison is stated against the 0.08 % solver floor in G; law-to-law comparisons of G∞ also against the estimator floor 0.43 % / 0.79 % (D33); for G0(ℓ_inv), also the peak-picking floor |
+| G5 | every comparison is stated against the 0.08 % solver floor in G; law-to-law comparisons of G∞ at different ℓ also against the estimator floor 0.43 % / 0.79 % (D33); for G0(ℓ_inv), also the peak-picking floor |
 | G6 | a_tip, ℓ_cz and Δℓ_eff are labelled simulation-only and appear in no estimator |
 | G7 | not applicable (no derivatives, no inversion loop) |
 | G8 | labels throughout. [H] results: plateau = G_c ✓ (after NLGEOM); G0(a0) < 1, → 1 as ℓ_cz → 0 ✓ (not strictly monotone); G0(ℓ_inv) closer to G_c ✓; Δℓ_eff > 0 ✓ but not ∝ ℓ_cz (0.12–0.77 ℓ_cz, depends on α); pairs equal ✗ for G0: G0(a0) 12/12 and G0(ℓ_inv) 12/12 above the D16 floor, G0(ℓ_inv) 8/12 above every floor; [H] refuted (D33, Unexpected 3); linearity ≤ 1e-4 ✓ at u = 1e-4, ✗ at 0.01 mm (first-order NLGEOM) |
