@@ -7,25 +7,31 @@ residual r = (y - y_data)/s, Jacobian A = Sbar/s from the S5a direct sensitiviti
 sensitivity right-hand sides per evaluation).
 
 Step:  (A^T A + mu D) dtheta = -A^T r,  D = diag(A^T A) (Marquardt scaling, so mu is dimensionless and
-the step is invariant to the scaling of each parameter), followed by projection onto the feasible set:
+the step is invariant to the scaling of each parameter).
 
-  * box bounds (``Bounds``), by clipping;
-  * D10 admissibility (E2: phi_e = sigc^2 / (2 K0 Gc) <= 1/2, i.e. ln sigc <= (ln K0 + ln Gc)/2; E3
-    then holds), by moving ln sigc down onto the constraint (and ln Gc up if that would leave the box).
+Feasible set = box bounds (``Bounds``; D37: the search box contains the D9 generation range and is limited
+only by forward-model validity) and D10 admissibility E2: phi_e = sigc^2 / (2 K0 Gc) <= 1/2, i.e.
+2 ln sigc - ln Gc <= ln K0 (E3 then holds).  K0 is the deck value, an assumed physical input (D32).
 
-Bounds are handled by an active set plus projection: a parameter on a box bound whose descent direction
-points outward is held fixed and the damped system is solved for the free ones (otherwise the clipped
-step can have a non-positive predicted reduction and good steps get rejected, seen in the I1a smoke run);
-a clipped step whose prediction is still <= 0 is accepted if it lowers J.  Projection, not a smooth
-log/logit map: the bounds are rarely active near the solution, and a
-projected step keeps theta in physical coordinates, so the Jacobian is the S5a one without a chain
-factor.  The gain ratio uses the projected step: rho = (J - J_trial) / pred, pred = -(dtheta_p . g)
-- 1/2 dtheta_p^T A^T A dtheta_p.  Damping update (Nielsen 1999): accepted (rho > 1e-4) -> mu *= max(1/3,
-1 - (2 rho - 1)^3), nu = 2; rejected -> mu *= nu, nu *= 2.  A failed forward run (dt < dtmin) is a
-rejected step.
-Stopping (D31): relative parameter step max_i |dtheta_i| / max(1, |theta_i|) < xtol = 1e-6 (log
-parameters: the relative change of sigc and Gc), or the misfit decrease below ftol = 1e-8 J over two
-consecutive accepted iterations, or max_iter = 30 evaluations; also mu > 1e12 (no descent possible).
+E2 handling, ``Bounds.e2``:
+  * "backtrack" (default; D37, from I1b on): the start must be admissible (``admissible_start`` redraws
+    inadmissible start points); a trial step that leaves E2 is shortened along the step by halving
+    (dtheta, dtheta/2, dtheta/4, ...) until admissible.  Nothing is projected.
+  * "project" (legacy, used by the I1a array 45977028): the point is moved onto the E2 cap by lowering
+    ln sigc (and raising ln Gc if needed).  Kept to document what the I1a runs did (their stopping rule was the
+    old 30-evaluation limit, so they are not reproduced bit for bit by this function).
+Box bounds: active set (a parameter on a bound whose descent direction points outward is held fixed and
+the damped system is solved for the free ones) plus clipping of the step to the box.  The gain ratio uses
+the actual (clipped / shortened) step: rho = (J - J_trial) / pred, pred = -(dtheta . g) - 1/2 dtheta^T
+A^T A dtheta; a clipped step whose prediction is <= 0 is accepted if it lowers J.  Damping update (Nielsen
+1999): accepted (rho > 1e-4) -> mu *= max(1/3, 1 - (2 rho - 1)^3), nu = 2; rejected -> mu *= nu, nu *= 2.
+A failed forward run (dt < dtmin) is a rejected step.  Per-parameter step cap (max_step), direction kept.
+
+Stopping (D31 as specified by D37): relative parameter step max_i |dtheta_i| / max(1, |theta_i|) < xtol =
+1e-6 right after an accepted step (converged); the same small step after a rejection = damping-limited
+stop (not converged); misfit decrease below ftol = 1e-8 J over two consecutive accepted steps; at most
+max_accepted = 30 accepted steps and max_eval = 60 forward evaluations; mu > 1e12.  A trial within 1e-6
+(relative, same measure) of any already evaluated theta is not evaluated: it is treated as rejected.
 """
 import time
 from dataclasses import dataclass, field
@@ -39,10 +45,28 @@ class Bounds:
     hi: np.ndarray
     names: tuple = ("ln_sigc", "ln_Gc", "alpha")
     lnK0: float = float(np.log(8500.0))
+    e2: str = "backtrack"
+    fixed: dict = field(default_factory=dict)      # values of sigc/Gc not in names (e.g. I1d), physical units
+
+    def clip(self, theta):
+        return np.clip(np.asarray(theta, float), self.lo, self.hi)
+
+    def phi_e(self, theta):
+        """sigc^2 / (2 K0 Gc) of theta (fixed parameters from self.fixed)."""
+        th = np.asarray(theta, float)
+        ls = th[self.names.index("ln_sigc")] if "ln_sigc" in self.names else np.log(self.fixed["sigc"])
+        lg = th[self.names.index("ln_Gc")] if "ln_Gc" in self.names else np.log(self.fixed["Gc"])
+        return float(np.exp(2 * ls - lg - self.lnK0) / 2.0)
+
+    def admissible(self, theta):
+        if "ln_sigc" not in self.names and "ln_Gc" not in self.names:
+            return True
+        return self.phi_e(theta) <= 0.5
 
     def project(self, theta):
-        th = np.clip(np.asarray(theta, float), self.lo, self.hi)
-        if "ln_sigc" in self.names and "ln_Gc" in self.names:
+        """Legacy (e2 = "project"): box clip, then move onto the E2 cap.  With e2 = "backtrack" only clips."""
+        th = self.clip(theta)
+        if self.e2 == "project" and "ln_sigc" in self.names and "ln_Gc" in self.names:
             i, j = self.names.index("ln_sigc"), self.names.index("ln_Gc")
             cap = 0.5 * (self.lnK0 + th[j]) - 1e-9                       # E2: sigc <= sqrt(K0 Gc)
             if th[i] > cap:
@@ -53,11 +77,29 @@ class Bounds:
         return th
 
 
-def default_bounds(lnK0=float(np.log(8500.0))):
-    """sigc in [10, 60] MPa (D12 lower bound at Gc = 0.1 is 10.5), Gc in [0.1, 0.8] N/mm (D9's [0.1, 0.4]
-    extended upward so the reference Gc = 0.4 is interior), alpha in [-5, 10] (D31)."""
+def default_bounds(lnK0=float(np.log(8500.0)), e2="backtrack"):
+    """Search box (D37): sigc in [10, 60] MPa, Gc in [0.1, 0.8] N/mm, alpha in [-5, 10].  It contains the D9
+    generation range (Gc 0.1-0.4) and is limited only by forward-model validity, not by D9/D12."""
     return Bounds(lo=np.array([np.log(10.0), np.log(0.1), -5.0]), hi=np.array([np.log(60.0), np.log(0.8), 10.0]),
-                  lnK0=lnK0)
+                  lnK0=lnK0, e2=e2)
+
+
+def admissible_start(theta0, bounds, seed, max_draws=10000):
+    """theta0 clipped to the box if it is E2-admissible; otherwise redraw uniformly in the box (rng seeded
+    with ``seed``, e.g. (lhs_seed, start index)) until admissible.  Returns (theta, n_redraws)."""
+    th = bounds.clip(theta0)
+    if bounds.admissible(th):
+        return th, 0
+    rng = np.random.default_rng(seed)
+    for k in range(1, max_draws + 1):
+        th = bounds.lo + rng.random(len(bounds.lo)) * (bounds.hi - bounds.lo)
+        if bounds.admissible(th):
+            return th, k
+    raise RuntimeError("no admissible start found")
+
+
+def _rel(a, b):
+    return float(np.max(np.abs(np.asarray(a) - np.asarray(b)) / np.maximum(1.0, np.abs(np.asarray(b)))))
 
 
 @dataclass
@@ -68,18 +110,20 @@ class LMResult:
     converged: bool
     reason: str
     log: list = field(default_factory=list)
+    evaluations: int = 0
 
 
-def levenberg_marquardt(evaluate, y_data, s, theta0, bounds, mu0=1e-3, max_iter=30, xtol=1e-6, ftol=1e-8,
-                        callback=None, max_step=None):
+def levenberg_marquardt(evaluate, y_data, s, theta0, bounds, mu0=1e-3, max_accepted=30, max_eval=60, xtol=1e-6,
+                        ftol=1e-8, callback=None, max_step=None, dup_tol=1e-6, max_halvings=60):
     """Minimise J.  evaluate(theta) -> (y, Sbar, info) or (None, None, info) on a failed forward run.
     callback(entry) is called after every evaluation (for logging as the run goes).
-    max_step: per-parameter cap on |dtheta| before projection; the whole step is scaled by one factor,
-    so its direction is kept (a trust-region safeguard added after the second I1a smoke run, where an
-    undamped alpha step crossed the whole box and the clipped trial was re-evaluated unchanged).  A trial
-    identical to an already rejected one is not evaluated again: the damping is raised instead."""
+    max_step: per-parameter cap on |dtheta| before clipping; the whole step is scaled by one factor, so its
+    direction is kept.  See the module docstring for the E2 handling and the stopping rules."""
     y_data = np.asarray(y_data, float)
+    backtrack = bounds.e2 == "backtrack"
     theta = bounds.project(theta0)
+    if backtrack and not bounds.admissible(theta):
+        raise ValueError("start point violates E2 (phi_e = %.4g); use admissible_start" % bounds.phi_e(theta))
     log = []
 
     def ev(th):
@@ -96,15 +140,20 @@ def levenberg_marquardt(evaluate, y_data, s, theta0, bounds, mu0=1e-3, max_iter=
     entry = dict(k=0, theta=theta.tolist(), J=J, mu=mu0, accepted=True, wall=w, **_info(info))
     log.append(entry)
     callback and callback(entry)
-    mu, nu, n_eval, small = mu0, 2.0, 1, 0
+    evaluated = [theta.copy()]
+    mu, nu, n_eval, n_acc, small = mu0, 2.0, 1, 0, 0
     cap = None if max_step is None else np.asarray(max_step, float)
-    rejected = []
-    reason, converged = "max_iter", False
-    while n_eval < max_iter:
+    reason, converged = "max_eval", False
+    while True:
+        if n_acc >= max_accepted:
+            reason = "max_accepted"
+            break
+        if n_eval >= max_eval:
+            reason = "max_eval"
+            break
         g = A.T @ r
         H = A.T @ A
         D = np.diag(np.maximum(np.diag(H), 1e-300 * max(np.diag(H).max(), 1.0)))
-        # active set: a parameter on a box bound whose descent direction points outward stays fixed
         eps = 1e-12
         act = ((theta <= bounds.lo + eps) & (g > 0)) | ((theta >= bounds.hi - eps) & (g < 0))
         fr = ~act
@@ -120,20 +169,33 @@ def levenberg_marquardt(evaluate, y_data, s, theta0, bounds, mu0=1e-3, max_iter=
             if f > 1.0:
                 step = step / f
         trial = bounds.project(theta + step)
-        if any(np.array_equal(trial, t) for t in rejected):   # same clipped point: damp more, no new run
+        halvings = 0
+        if backtrack:
+            dp = trial - theta
+            while not bounds.admissible(theta + dp) and halvings < max_halvings:
+                dp = 0.5 * dp
+                halvings += 1
+            trial = theta + dp
+            if not bounds.admissible(trial):
+                trial = theta.copy()
+        dp = trial - theta
+        pred = -(dp @ g) - 0.5 * dp @ H @ dp
+        rel = _rel(trial, theta)
+        if rel < xtol:
+            if nu == 2.0:                                         # right after an accepted step
+                reason, converged = "xtol (relative step %.2e)" % rel, True
+            else:
+                reason = "damping-limited (relative step %.2e after a rejection)" % rel
+            break
+        if any(_rel(trial, t) < dup_tol for t in evaluated):     # already evaluated: rejected, no new run
             mu *= nu
             nu *= 2.0
             if mu > 1e12:
                 reason = "mu > 1e12"
                 break
             continue
-        dp = trial - theta
-        pred = -(dp @ g) - 0.5 * dp @ H @ dp
-        rel = float(np.max(np.abs(dp) / np.maximum(1.0, np.abs(theta))))
-        if rel < xtol and nu == 2.0:                              # only right after an accepted step
-            reason, converged = "xtol (relative step %.2e)" % rel, True
-            break
         rt, At, Jt, info, w = ev(trial)
+        evaluated.append(trial.copy())
         n_eval += 1
         if rt is None:
             rho = -np.inf
@@ -142,12 +204,14 @@ def levenberg_marquardt(evaluate, y_data, s, theta0, bounds, mu0=1e-3, max_iter=
         else:                     # clipped step with a non-positive model prediction: accept any decrease
             rho = 0.5 if Jt < J else -np.inf
         acc = rho > 1e-4
-        entry = dict(k=n_eval - 1, theta=trial.tolist(), active=act.tolist(), J=Jt if rt is not None else None, mu=mu, rho=float(rho),
-                     pred=float(pred), accepted=bool(acc), rel_step=rel, wall=w, **_info(info))
+        entry = dict(k=n_eval - 1, theta=trial.tolist(), active=act.tolist(), J=Jt if rt is not None else None, mu=mu,
+                     rho=float(rho), pred=float(pred), accepted=bool(acc), rel_step=rel, e2_halvings=halvings,
+                     phi_e=bounds.phi_e(trial) if ("ln_sigc" in bounds.names or "ln_Gc" in bounds.names) else None,
+                     wall=w, **_info(info))
         log.append(entry)
         callback and callback(entry)
         if acc:
-            rejected = []
+            n_acc += 1
             dJ = J - Jt
             theta, r, A, J = trial, rt, At, Jt
             mu *= max(1.0 / 3.0, 1.0 - (2.0 * rho - 1.0) ** 3)
@@ -157,13 +221,13 @@ def levenberg_marquardt(evaluate, y_data, s, theta0, bounds, mu0=1e-3, max_iter=
                 reason, converged = "ftol (dJ < %.0e J twice)" % ftol, True
                 break
         else:
-            rejected.append(trial.copy())
             mu *= nu
             nu *= 2.0
             if mu > 1e12:
                 reason = "mu > 1e12"
                 break
-    return LMResult(theta=theta, J=J, iterations=n_eval, converged=converged, reason=reason, log=log)
+    return LMResult(theta=theta, J=J, iterations=n_acc, converged=converged, reason=reason, log=log,
+                    evaluations=n_eval)
 
 
 def _info(info):

@@ -10,7 +10,9 @@ Data: the ABAQUS record --ref, observed with the D29 bins (window from the recor
 full = 0..d_end); optional Gaussian noise (s = noise-s-rel * P_peak, seed recorded).
 Misfit J = 1/2 sum ((y - y_data)/s)^2, s = s-rel * P_peak (noise-free: s only scales J).
 Start: --start k = k-th point of an 8-point Latin hypercube over the bounds (gauss_newton.default_bounds;
-same seed for every case), projected onto the admissible set; or --theta0.
+same seed for every case); with --e2 backtrack (D37, default) an E2-inadmissible point is redrawn uniformly in
+the box (seed (lhs_seed, k)) until admissible, with --e2 project (I1a legacy) it is projected; or --theta0.
+Stopping (D37): --max-accepted 30 accepted steps, --max-eval 60 evaluations.
 --truth: evaluate model + Jacobian at the deck's law on both windows (bias prediction, I1a.4); no LM.
 --params / --fix (I1d): e.g. --params ln_sigc,ln_Gc --fix alpha=0 for the bilinear fit.
 Writes <out>/<tag>.json (iterates as they come, final theta, J, timings) [and <tag>_truth.npz].
@@ -27,7 +29,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import tslid.fe  # noqa: E402,F401
 from tslid.inverse.data import abaqus_record, add_noise, observed  # noqa: E402
 from tslid.inverse.forward import Forward  # noqa: E402
-from tslid.inverse.gauss_newton import Bounds, default_bounds, latin_hypercube, levenberg_marquardt  # noqa: E402
+from tslid.inverse.gauss_newton import (Bounds, admissible_start, default_bounds, latin_hypercube,  # noqa: E402
+                                        levenberg_marquardt)
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--deck", required=True)
@@ -44,7 +47,10 @@ ap.add_argument("--noise-s-rel", type=float, default=0.0)
 ap.add_argument("--noise-seed", type=int, default=None)
 ap.add_argument("--lhs-seed", type=int, default=20261116)
 ap.add_argument("--n-lhs", type=int, default=8)
-ap.add_argument("--max-iter", type=int, default=30)
+ap.add_argument("--max-accepted", type=int, default=30, help="D37: max accepted steps")
+ap.add_argument("--max-eval", type=int, default=60, help="D37: max forward evaluations")
+ap.add_argument("--e2", default="backtrack", choices=["backtrack", "project"],
+                help="D37: backtrack (admissible starts, steps shortened along the step); project = I1a legacy")
 ap.add_argument("--max-step", default="0.5,0.5,3.0", help="cap on |dtheta| per parameter (ln, ln, alpha); '' = none")
 ap.add_argument("--tag", default=None)
 a = ap.parse_args()
@@ -84,13 +90,20 @@ if a.noise_s_rel > 0:
 s = a.s_rel * rec["P_peak"]
 b = default_bounds(np.log(F.K0))
 idx = [["ln_sigc", "ln_Gc", "alpha"].index(p) for p in params]
-b = Bounds(lo=b.lo[idx], hi=b.hi[idx], names=params, lnK0=b.lnK0)
+b = Bounds(lo=b.lo[idx], hi=b.hi[idx], names=params, lnK0=b.lnK0, e2=a.e2,
+           fixed=dict(sigc=F.law_deck.sigc, Gc=F.law_deck.Gc))
 if a.theta0:
     th0 = np.array([float(x) for x in a.theta0.split(",")])
 else:
     th0 = latin_hypercube(a.n_lhs, default_bounds(np.log(F.K0)), a.lhs_seed)[a.start][idx]
-th0 = b.project(th0)
-meta.update(theta0=th0.tolist(), bounds_lo=b.lo.tolist(), bounds_hi=b.hi.tolist(), bins=len(edges) - 1)
+th0_raw = np.array(th0, float)
+if a.e2 == "backtrack":
+    th0, n_redraw = admissible_start(th0, b, seed=[a.lhs_seed, a.start if a.start is not None else 999])
+else:
+    th0, n_redraw = b.project(th0), 0
+meta.update(theta0=th0.tolist(), theta0_raw=th0_raw.tolist(), theta0_redraws=n_redraw, phi_e0=b.phi_e(th0),
+            e2=a.e2, max_accepted=a.max_accepted, max_eval=a.max_eval, bounds_lo=b.lo.tolist(),
+            bounds_hi=b.hi.tolist(), bins=len(edges) - 1)
 log = []
 
 
@@ -110,12 +123,13 @@ def cb(entry):
           np.nan, entry["mu"], entry["accepted"], np.round(entry["theta"], 6), entry["wall"]), flush=True)
 
 
-res = levenberg_marquardt(evaluate, y_data, s, th0, b, max_iter=a.max_iter, callback=cb,
+res = levenberg_marquardt(evaluate, y_data, s, th0, b, max_accepted=a.max_accepted, max_eval=a.max_eval, callback=cb,
                          max_step=[float(v) for v in a.max_step.split(",")] if a.max_step else None)
 th = res.theta
 law = F.law(th)
 meta.update(log=log, done=True, theta_hat=th.tolist(), J=res.J, iterations=res.iterations, converged=res.converged,
             reason=res.reason, law_hat=dict(sigc=law.sigc, Gc=law.Gc, alpha=law.alpha), evaluations=F.n_eval,
+            phi_e_hat=law.sigc ** 2 / (2 * law.K0 * law.Gc),
             wall_total=time.perf_counter() - t_start)
 json.dump(meta, open(path + ".tmp", "w"), indent=1)
 os.replace(path + ".tmp", path)
