@@ -1,0 +1,72 @@
+# N1 — Nuisance parameters: which assumed inputs bias the identified law (D35)
+
+Written by Claude Web, 2026-12-03. Branch `n1-nuisance`. Start after the I1a review and after O1
+merges. Read first: CLAUDE.md, STATUS, D9–D12, D29, D32, the I1a entry in INVERSE_LOG, O1 README.
+Do not edit `data.py`, `forward.py`, `gauss_newton.py`; wrap them in new modules. If a change to
+them is unavoidable, stop and report.
+
+## Why
+
+The inversion treats some inputs as known: adherend modulus E (E′ in plane strain), adhesive
+stiffness K = E_a/t (assumed, D32), initial crack length a0 and the gauge location (O1). In a
+measurement these carry uncertainty. N1 asks which of them bias the identified σ_c, G_c and α,
+by how much per unit error, and whether co-estimating them costs identifiability. Specimen width
+W scales P exactly and is excluded; state this.
+
+## Nuisance set and ranges (assumed; state as such in every table)
+
+| η | Nominal | Range for misspecification tests |
+|---|---|---|
+| ln E | 70 GPa | ±3 % |
+| ln K | 8500 MPa/mm | ±30 % (E_a source pending; widen if the source says so) |
+| a0 | 18 mm | ±1 mm |
+| x_g | O1 default | ±0.5 mm |
+
+## Steps
+
+### N1a — Local analysis by exact derivatives (E, K)
+
+E and K are material scalars, so sensitivities follow the same direct path as the law parameters.
+If E (bulk elements) or K is not yet a differentiable input, add it the same way as the law
+parameters (∂R/∂η by AD of the element energy). This is the one permitted edit in `tslid.fe`
+(`sensitivity.py`, parameter hook only); production results must stay bit-identical.
+1. Extend the parameter vector to θ = (ln σ_c, ln G_c, α) and η = (ln E, ln K). Verify the new
+   columns against central FD (det_env, replayed schedule).
+2. At `sw_s40` and `sw_s21`, pre-peak and full windows, with P and P + δ_g:
+   - **Linear bias per unit misspecification:** b = −F_θθ⁻¹ F_θη Δη. Report ∂θ̂/∂η as a 3 × 2
+     table.
+   - **Cost of co-estimation:** CRB of θ with η known against η estimated (Schur complement).
+   - Weak eigenvectors of the joint matrix: does an η direction align with the σ_c–α weak
+     direction?
+
+### N1b — Geometric nuisances (a0, x_g) by finite differences
+
+a0 and x_g change the mesh, so they are not differentiated.
+1. Build decks at a0 ± 1 mm and x_g ± 0.5 mm (x_g only moves the observation node; snap and
+   report).
+2. Forward runs at the truth law give FD columns ∂ȳ/∂η; use them in the same bias and Schur
+   formulas. Check the FD step with a second step size.
+
+### N1c — Nonlinear confirmation
+
+For `sw_s40`: generate data with tslid at one misspecified value per nuisance (upper end of the
+range), invert with the nominal model (I1a optimizer, same starts and stopping rule), and compare
+the measured bias with the linear prediction. Gate: within 20 % per parameter, as in I1a; report
+any failure as evidence of nonlinearity, not as an error. (tslid data are used here on purpose:
+the bias of interest is the nuisance, not the solver mismatch, which I1a measured.)
+
+### Output
+
+One table, parameters × nuisances: bias per unit error, and the bias at the range ends relative
+to the CRB at s = 1e-3 P_peak. One sentence per nuisance: does it matter for σ_c, G_c, α?
+[H: E and a0 move the compliance and the peak, so they bias σ_c and α more than G_c. Report what
+is found.]
+
+## Rules and stop
+
+Units mm–N–MPa; x64; det_env; sbatch; labels; failures reported. Code in new
+`src/tslid/inverse/nuisance.py`; scripts `scripts/inverse/n1_*`; results
+`results/inverse/N1_nuisance/README.md` with log entry, table, one figure. Session log. At merge:
+INVERSE_LOG, D35, STATUS.
+
+**Stop for review.**
