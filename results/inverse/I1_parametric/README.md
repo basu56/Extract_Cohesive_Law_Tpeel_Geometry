@@ -16,6 +16,7 @@ scales exactly with s). Labels: [D] demonstrated, [H] hypothesis, [I] interpreta
 | `i1a_bias.png/.pdf` | measured vs predicted bias in units of the CRB sd at s = 1e-3 P_peak, grey band = ±20 % gate |
 | `i1a_cost.txt` | core-hours of the array |
 | `i1a_jscan.csv` | D37 (4) J-scan at the stalled end point `as_s40_a7` prepeak s1: J grid, quadratic-fit residual, second differences, cutbacks, adaptive vs replayed schedule |
+| `i1a_rerun.csv`, `i1a_rerun_logs/` | D37 (2) rerun of starts s1, s3 with E2 backtracking and redrawn admissible starts: per start evaluations, accepted steps, E2 halvings, stop, J, distance to the I1a best θ̂; the 16 iterate logs (144 kB) |
 | `i1a_logs/` | the per-start iterate logs (JSON) and truth Jacobians (NPZ) that every table is computed from (1.3 MB; copy of `/scratch/negishi/basu56/tslid_runs/inverse_I1a/`), and the `*_hat_source.json` of the energy runs |
 
 Reproduce: `uv run --locked --extra fe python scripts/inverse/i1a_analysis.py results/inverse/I1_parametric/i1a_logs results/inverse/I1_parametric`
@@ -125,21 +126,54 @@ Script `scripts/inverse/i1a_jscan.py` + `run_i1a_jscan.sh`. SLURM **47041338** (
   when θ changes, e.g. a local snap-through of one cohesive element. A snap-back of the global
   response has not been excluded. Not pursued: D37 (4) asked for one targeted check.
 
-### D37 (2): s1/s3 rerun with the new E2 handling — RUNNING (WAITING ON SLURM 47041350, 47041676)
+### D37 (2): s1/s3 rerun with the new E2 handling [D]
 
-16 inversions (4 cases × 2 windows × starts s1, s3), `scripts/inverse/run_i1a_rerun.sh`,
-`--e2 backtrack --max-accepted 30 --max-eval 60`, outputs in
-`/scratch/negishi/basu56/tslid_runs/i1/i1a_rerun/`. Both starts were redrawn (raw LHS points
-inadmissible): s1 φ_e 0.073, s3 φ_e 0.476 (above). To finish before the Negishi maintenance
-reservation (2026-12-04 16:00), tasks 0–7 (SLURM 47041350) run with 4 threads and tasks 8–15
-(47041676) with 2 threads, without det_env (det_env only for 1 thread; the multi-thread MKL results
-may differ in the last digits from run to run, unlike the 1-thread I1a array). Wall limits 23:40 h and
-22:30 h (`--time-min 18:00:00`). A start that reaches the wall limit before a stopping rule is
-reported as wall-limited, not dropped.
+16 inversions (4 cases × 2 windows × starts s1, s3), `scripts/inverse/run_i1a_rerun.sh`, code 5683bac,
+`--e2 backtrack --max-accepted 30 --max-eval 60`. SLURM **47041350** (tasks 0–7, 4 threads) and
+**47041676** (tasks 8–15, 2 threads on a 4-CPU allocation), all 16 COMPLETED in 2.1–5.6 h wall,
+**201 core-hours** (allocated CPUs × elapsed). (A first submission, 47041337, and tasks 8–15 of 47041350
+were cancelled before they ran, because they could not finish before the 2026-12-04 maintenance
+reservation.) det_env was off (multi-thread MKL: results can differ in the last digits from run to
+run, unlike the 1-thread I1a array). Logs: `i1a_rerun_logs/` (144 kB); table: `i1a_rerun.csv`
+(`scripts/inverse/i1a_rerun_summary.py i1a_rerun_logs i1a_logs i1a_rerun.csv`).
+Both starts were redrawn (raw LHS points inadmissible): s1 → φ_e 0.073, s3 → φ_e 0.476.
 
-Resume: when both arrays have left the queue, check `sacct -j 47041350,47041676 -X`; copy the 16
-JSON to `i1a_rerun_logs/`; for each, compare θ̂ with the I1a best θ̂ (all parameters within 1e-3 =
-"reached the best minimum"), and report evaluations, accepted steps, E2 halvings and the stop reason.
+**Answer: all 16 now reach the best minimum** (in I1a, s1 and s3 failed in all 8 combinations).
+
+| case | window | start | evaluations | accepted | stop | J (I1a best) | max \|Δθ\| vs I1a best θ̂ |
+|---|---|---|---|---|---|---|---|
+| `sw_s40` | prepeak | s1 | 9 | 8 | xtol | 0.0036677 (0.0036677) | 6.4e-7 |
+| `sw_s40` | prepeak | s3 | 12 | 8 | xtol | 0.0036677 (0.0036677) | 7.6e-8 |
+| `sw_s40` | full | s1 | 13 | 12 | xtol | 0.015808 (0.015808) | 5.1e-6 |
+| `sw_s40` | full | s3 | 12 | 11 | xtol | 0.015808 (0.015808) | 5.7e-6 |
+| `as_s40_a7` | prepeak | s1 | 14 | 13 | xtol | 4.3172e-4 (4.3172e-4) | 1.7e-7 |
+| `as_s40_a7` | prepeak | s3 | 12 | 11 | xtol | 4.3172e-4 (4.3172e-4) | 5.5e-7 |
+| `as_s40_a7` | full | s1 | 15 | 14 | xtol | 0.019606 (0.019606) | 6.5e-6 |
+| `as_s40_a7` | full | s3 | 11 | 10 | xtol | 0.019606 (0.019606) | 6.3e-6 |
+| `sw_s21` | prepeak | s1 | 11 | 10 | xtol | 3.6032e-5 (3.6032e-5) | 3.0e-8 |
+| `sw_s21` | prepeak | s3 | 9 | 8 | xtol | 3.6032e-5 (3.6032e-5) | 2.7e-8 |
+| `sw_s21` | full | s1 | 10 | 9 | xtol | 0.0030718 (0.0030718) | 5.4e-9 |
+| `sw_s21` | full | s3 | 11 | 10 | xtol | 0.0030718 (0.0030718) | 9.2e-9 |
+| `as_s21_am3` | prepeak | s1 | 11 | 10 | xtol | 1.7272e-5 (1.7272e-5) | 7.4e-9 |
+| `as_s21_am3` | prepeak | s3 | 15 | 10 | xtol | 1.7272e-5 (1.7272e-5) | 7.6e-7 |
+| `as_s21_am3` | full | s1 | 11 | 10 | xtol | 0.0087017 (0.0087017) | 6.5e-7 |
+| `as_s21_am3` | full | s3 | 11 | 10 | xtol | 0.0087017 (0.0087017) | 7.2e-7 |
+
+- Every stop is xtol after an accepted step (converged); 9–15 evaluations, 8–14 accepted steps, well
+  inside 30/60. 0 failed forward runs. Every evaluated point admissible (φ_e ≤ 0.476, the s3 start).
+- **The E2 backtracking never acted**: 0 halvings in all 16 runs; no trial step left the admissible set.
+  So the rerun shows that admissible starts suffice here; it does not exercise the backtracking itself
+  (that is covered only by the unit test).
+- `as_s21_am3` prepeak s3 reached the α = −5 bound (iterates 2–4), had 4 rejected trials in a row
+  (k = 5–8, trial α ≈ −2.9, J 246–254 vs 163; increasing μ barely changed the trial, [I] because the
+  α step cap 3.0 rather than the damping set the step), then left the bound at k = 9 and converged.
+- [I] In I1a, s1 started projected onto the E2 cap (raw φ_e 1.09) and s3 just under it (0.508 →
+  projected); both then drifted to the corner φ_e = ½, α = −5 and stalled or ran out of budget. From
+  admissible redrawn starts (one far from the cap, one near it) the same optimizer converges. This
+  points to the start handling (projection onto the cap) and the 30-evaluation budget, rather than a
+  second minimum, as the cause of the I1a failures. The I1a end points themselves were not re-tested.
+- s1 and s3 here are redrawn points, not the I1a points: the comparison is "new handling vs old
+  handling", not "same start, different optimizer".
 
 ---
 
@@ -147,8 +181,8 @@ JSON to `i1a_rerun_logs/`; for each, compare θ̂ with the I1a best θ̂ (all pa
 
 **Review: round 1 FLAG** (physics-reviewer: D9 bound change without approval; E2 by projection;
 "not minima" / "optimizer property" claims not supported; README errors, now corrected below). The
-user decided the open items on 2026-12-03 (D37, Settings above). Round 2 review: pending until the
-D37 (2) rerun has finished.
+user decided the open items on 2026-12-03 (D37, Settings above); D37 (2) rerun and D37 (4) J-scan done
+(below). Round 2: see the end of this entry.
 
 **Built.** (earlier session, commits ee6577d…2b241d6) `src/tslid/inverse/data.py` (ABAQUS record,
 D29 bins, noise), `forward.py` (tslid.fe production solve + S5a direct sensitivities, own adaptive
@@ -236,14 +270,19 @@ magnitude, and below the binned solver mismatch at the truth (2.5–4.9e-5 P_pea
     [H] At low G_c the cap limits σ_c, so the only way to raise the early load is α → −5; with two
     constraints active and the E2 projection the Gauss–Newton model is poor and the steps in G_c stay
     short. That the failures are an optimizer property rather than a property of the misfit landscape
-    is **not shown**; the non-smooth J at the corner points (above) is an alternative or additional
-    cause.
+    is **not shown** for the I1a end points themselves; the non-smooth J at the corner points (above)
+    is an alternative or additional cause. The D37 (2) rerun (above) bears on it [D]: from redrawn
+    admissible starts, one of them again at low G_c (s1: G_c 0.145, φ_e 0.073) and one near the cap
+    (s3: φ_e 0.476), all 16 converge to the best minimum in ≤ 15 evaluations. So low initial G_c alone
+    does not cause failure; [I] the projection onto the cap at the start is the more likely trigger.
 - **G1** [D]: θ̂ reported with window; the assumed noise level is stated with every CRB number.
   K = 8500 MPa/mm is the deck value, an assumed input (D32), not identified.
-- **G2 FLAG (handling, not admissibility)** [D] (`i1a_g2.csv`): all 1182 logged iterates (accepted and rejected) have φ_e ≤ 0.5
+- **G2 PASS (admissibility); handling decided by D37** [D] (`i1a_g2.csv`): all 1182 logged iterates (accepted and rejected) have φ_e ≤ 0.5
   (max 0.5 − 1e-9 on the cap) and lie inside the box; 0 failed forward runs. E1/E3 hold by
   construction for the α family (closed-form G_c; the builder re-checks E1–E3 for the θ̂ decks).
-  Admissibility holds, but it is obtained by projection (see "Settings that need the user's decision").
+  In I1a admissibility was obtained by projection (legacy, retired by D37 (2)); E2 is inactive at all
+  eight θ̂ (Settings). The D37 rerun: all 16 × (9–15) evaluated points admissible without projection,
+  0 backtracking halvings needed.
 - **G3 PASS** [D] (`i1a_energy.csv`, SLURM 47039548): at all 8 identified laws, D26 front window:
   E4 (energy balance) 2.0–2.5e-5 (tol 1e-2), E5 (viscous/damage) 5.2–7.3e-5 (tol 1e-2), E6
   (dissipation rate vs G_c W) −0.0014 … −0.0094 (tol 0.02). All runs complete, 829–842 increments.
@@ -262,7 +301,7 @@ magnitude, and below the binned solver mismatch at the truth (2.5–4.9e-5 P_pea
   physical difference.
 - **G6** [D]: only the binned P(δ) enters the misfit. ℓ_cz in `i1a_energy.csv` is simulation-only
   information.
-- **Tests** [D]: `tests/inverse` 2/2 pass; CI set (`tests/test_laws.py tests/fe -m "not slow"`):
+- **Tests** [D]: `tests/inverse` 3/3 pass (incl. the D37 backtracking/stopping test); CI set (`tests/test_laws.py tests/fe -m "not slow"`):
   174 passed, 7 deselected (login node, 870 s).
 
 ### Runtime [D]
@@ -272,6 +311,8 @@ magnitude, and below the binned solver mismatch at the truth (2.5–4.9e-5 P_pea
   median 9 cutbacks per run, max 184). Starts that reached the best minimum by a clean stop: median 9
   evaluations (6–29), median 3.9 h wall (1.8–19.3 h).
 - Energy runs 47039548: 8 × 10–12.6 min, 1 thread (≈ 1.6 core-hours).
+- D37 J-scan 47041338/47041339: 18 × 20–36 min (≈ 7 core-hours allocated). D37 rerun 47041350/47041676:
+  16 × 2.1–5.6 h, 201 core-hours allocated (4 CPUs per task).
 - No ABAQUS runs.
 
 ### Gain
@@ -296,7 +337,9 @@ magnitude, and below the binned solver mismatch at the truth (2.5–4.9e-5 P_pea
 - [D] The multi-start ensemble found no second point with comparable misfit (except the pre-peak α
   valley of `as_s40_a7`), but 22 of 64 starts do not reach the best minimum within 30 evaluations; all
   of these started at low G_c or after a large E2 projection, or ended at a box bound. Whether their
-  end points are local minima is undetermined.
+  end points are local minima is undetermined. With the D37 handling (admissible redrawn starts, E2 by
+  backtracking, 30 accepted / 60 evaluations) the 16 reruns of the failing starts s1/s3 all reach the
+  best minimum in 9–15 evaluations, i.e. no evidence of a second minimum from those starts.
 
 ### Cost / limitations
 
@@ -305,14 +348,18 @@ magnitude, and below the binned solver mismatch at the truth (2.5–4.9e-5 P_pea
   ~10 % discretization uncertainty.
 - The bias prediction is linear at θ_true; it is checked only where the bias is small (as here).
 - The "stalled at the bound" starts are not proven non-stationary.
-- Robustness of the optimizer: 22/64 starts did not reach the minimum; the 20 failing ones with large
-  misfit took 324 of the 561.6 core-hours (median 16.9 h each vs 3.9 h for converging starts).
+- Robustness of the optimizer (I1a array, projection, 30 evaluations): 22/64 starts did not reach the
+  minimum; the 20 failing ones with large misfit took 324 of the 561.6 core-hours (median 16.9 h each vs
+  3.9 h for converging starts). D37 rerun: 16/16 of s1/s3 converge. s0 was not rerun (raw φ_e 0.504
+  would also be redrawn under D37); the other I1a starts were admissible and are unaffected.
+- The D37 rerun used redrawn start points (not the I1a s1/s3 points) and multi-thread MKL without
+  det_env; the E2 backtracking was never triggered in production, only in the unit test.
 - The G_c search box differs from D9's generation range by design (D37 (1): search box ⊇ generation range).
 
 ### Unexpected results
 
-1. Starts s1 and s3 fail in every case (low initial G_c; s1 also heavily projected at the start; E2
-   cap and α = −5 bound active together). At the three bound-stalled points J is non-smooth (gain
+1. In I1a, starts s1 and s3 fail in every case (s1 heavily projected at the start; E2 cap and α = −5
+   bound active together). With the D37 handling, the redrawn s1/s3 converge in all 16 runs. At the three bound-stalled points J is non-smooth (gain
    ratios −27 … −4900 for tiny steps, J scatter ~2000 at near-identical θ, cutbacks 28–44). D37 (4)
    J-scan: **the non-smoothness persists with a replayed (fixed) schedule**, so the adaptive schedule
    is not its (sole) cause. It sits in isolated load dips in the last ~10 bins of the pre-peak window,
@@ -324,7 +371,7 @@ magnitude, and below the binned solver mismatch at the truth (2.5–4.9e-5 P_pea
 ### Open items
 
 - Decided by the user (D37, Settings): box, E2 handling, stopping rules. D37 (4) J-scan: done
-  (non-smoothness persists with a fixed schedule; cause open). D37 (2) s1/s3 rerun: running.
+  (non-smoothness persists with a fixed schedule; cause open). D37 (2) s1/s3 rerun: done, 16/16 reach the best minimum.
 - Cause of the non-smooth J at the stalled corner points: open (not further investigated; D37 (4)
   asked for one targeted check).
 - I1b–I1d (next request stop). For I1b, starting from the noise-free θ̂ (as the request says) avoids
