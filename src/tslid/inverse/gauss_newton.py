@@ -29,7 +29,9 @@ A failed forward run (dt < dtmin) is a rejected step.  Per-parameter step cap (m
 
 Stopping (D31 as specified by D37): relative parameter step max_i |dtheta_i| / max(1, |theta_i|) < xtol =
 1e-6 right after an accepted step (converged); the same small step after a rejection = damping-limited
-stop (not converged); misfit decrease below ftol = 1e-8 J over two consecutive accepted steps; at most
+stop (not converged); a small step that E2 backtracking produced (>= 1 halving) = E2-blocked stop
+(not converged: shortening along the step is not a stationarity test on the cap); the same for the ftol
+stop if either of its two steps was E2-shortened; misfit decrease below ftol = 1e-8 J over two consecutive accepted steps; at most
 max_accepted = 30 accepted steps and max_eval = 60 forward evaluations; mu > 1e12.  A trial within 1e-6
 (relative, same measure) of any already evaluated theta is not evaluated: it is treated as rejected.
 """
@@ -142,6 +144,7 @@ def levenberg_marquardt(evaluate, y_data, s, theta0, bounds, mu0=1e-3, max_accep
     callback and callback(entry)
     evaluated = [theta.copy()]
     mu, nu, n_eval, n_acc, small = mu0, 2.0, 1, 0, 0
+    e2_recent = []
     cap = None if max_step is None else np.asarray(max_step, float)
     reason, converged = "max_eval", False
     while True:
@@ -182,7 +185,10 @@ def levenberg_marquardt(evaluate, y_data, s, theta0, bounds, mu0=1e-3, max_accep
         pred = -(dp @ g) - 0.5 * dp @ H @ dp
         rel = _rel(trial, theta)
         if rel < xtol:
-            if nu == 2.0:                                         # right after an accepted step
+            if halvings > 0:                                      # the E2 cap, not stationarity, made the step small
+                reason = ("E2-blocked (step shortened by %d halvings to relative %.2e; not converged)"
+                          % (halvings, rel))
+            elif nu == 2.0:                                       # right after an accepted step                                         # right after an accepted step
                 reason, converged = "xtol (relative step %.2e)" % rel, True
             else:
                 reason = "damping-limited (relative step %.2e after a rejection)" % rel
@@ -217,8 +223,12 @@ def levenberg_marquardt(evaluate, y_data, s, theta0, bounds, mu0=1e-3, max_accep
             mu *= max(1.0 / 3.0, 1.0 - (2.0 * rho - 1.0) ** 3)
             nu = 2.0
             small = small + 1 if dJ < ftol * max(J, 1e-300) else 0
+            e2_recent = e2_recent[-1:] + [halvings > 0]
             if small >= 2:
-                reason, converged = "ftol (dJ < %.0e J twice)" % ftol, True
+                if any(e2_recent):                                # stalled against the E2 cap, not stationary
+                    reason = "E2-blocked (dJ < %.0e J twice with E2-shortened steps; not converged)" % ftol
+                else:
+                    reason, converged = "ftol (dJ < %.0e J twice)" % ftol, True
                 break
         else:
             mu *= nu
