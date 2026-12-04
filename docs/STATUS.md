@@ -8,6 +8,10 @@ Identification target is the admissible family of laws and its width, judged on 
 peak traction (not on individual parameters). See `docs/IDENTIFICATION_STRATEGY.md` and the revised
 `docs/requests/WORKFLOW.md`. I1b paused; O1 redirected to the notch-tip J–δ* route; F1 next.
 
+## Pending approvals
+
+(none)
+
 ## Where we are
 
 **Phase 0 — infrastructure and verification.**

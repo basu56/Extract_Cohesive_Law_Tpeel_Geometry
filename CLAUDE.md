@@ -54,9 +54,9 @@ bridging or multi-stage laws yet; Phase 1 uses the one-parameter shape family in
 9. **Physics before agreement.** Every implementation, run and interpretation is checked against
    `docs/PHYSICS_GATES.md`. Never change the formulation, settings, data handling or tolerances to
    improve agreement (PHYSICS_GATES §2); investigate contradictions (§3) and report them.
-10. **Autonomy and stops.** Requests are executed with `/run-task <request file>`. Work
-    autonomously within a request; stop at its stop point or at any STOP condition in
-    `.claude/commands/run-task.md`. Never start the next request without the user.
+10. **Governance (D40).** Execute only approved requests (`docs/requests/`) with `/run-task`.
+    Class A autonomous; Class B (docs/GOVERNANCE.md §2) → write an approval request and stop.
+    Never start another request; never tag `verified/`.
 
 Fracture constitutive law = the interface traction–separation law (D32). Macroscopic G_c(ℓ) or G_c(ℓ̇) is a different object.
 Identification target (D38): the admissible family of laws and its width, judged on W(δ)/G_c and peak traction; see `docs/IDENTIFICATION_STRATEGY.md`.

@@ -578,3 +578,16 @@ Decision (user, on Claude Web's proposal): `docs/IDENTIFICATION_STRATEGY.md`.
   reframed (is a wrong-shape fit inside or outside the family?); I2 to be rewritten after F1;
   X2 (second geometry) decided after F1. `O1_GAUGE_OPENING.md` is superseded.
 Status: **agreed**.
+
+## 2026-12-03 — D40: Governance of automated research development
+Decision (user): `docs/GOVERNANCE.md`. Implementation and computation are automated; all scientific
+decisions stay with the user. Class A autonomous / Class B approval (new or changed assumptions,
+physics or formulation, observables or statistics, tolerances or data handling, objectives,
+unexpected physical results, unestablished interpretations, limits). Three verification levels per
+sub-step: V1 software, V2 numerical, V3 physics; V1/V2 failures are debugged within limits, V3
+failures stop. Approval requests via docs/templates/APPROVAL_REQUEST.md and STATUS "Pending
+approvals". Agents may draft next requests into docs/requests/proposed/ but never execute them.
+Recovery: protected main, fast-forward merges, checkpoint/ verified/ failed/ tags, failed branches
+kept, ASSUMPTIONS.md as the single register, reviewer reports kept verbatim.
+(D39 is reserved for F1 and is recorded at its merge.)
+Status: **agreed**.
