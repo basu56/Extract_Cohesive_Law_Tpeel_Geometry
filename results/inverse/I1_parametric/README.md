@@ -200,8 +200,8 @@ Both starts were redrawn (raw LHS points inadmissible): s1 → φ_e 0.073, s3 �
 user decided the open items on 2026-12-03 (D37, Settings above); D37 (2) rerun and D37 (4) J-scan done
 (below). **Round 2 FLAG** (`reviews/I1a_round2.md`): (1) over-claimed J-scan statement, (2) "6 of 8" →
 7 of 8, (3) E2-backtracking stops mislabelled as converged in `gauss_newton.py`. All three fixed in
-this README and the code; not re-reviewed (two-round limit) → STOP, `APPROVAL_REQUEST.md`. Round 1:
-`reviews/I1a_round1.md`.
+this README and the code. **Round 3 PASS** (`reviews/I1a_round3.md`), authorized by the user as an
+exception to the two-round limit (D37 (5), `APPROVAL_REQUEST.md`). Round 1: `reviews/I1a_round1.md`.
 
 **Built.** (earlier session, commits ee6577d…2b241d6) `src/tslid/inverse/data.py` (ABAQUS record,
 D29 bins, noise), `forward.py` (tslid.fe production solve + S5a direct sensitivities, own adaptive
@@ -399,9 +399,13 @@ magnitude, and below the binned solver mismatch at the truth (2.5–4.9e-5 P_pea
 ### Open items
 
 - Decided by the user (D37, Settings): box, E2 handling, stopping rules. D37 (4) J-scan: done
-  (non-smoothness persists with a fixed schedule; cause open). D37 (2) s1/s3 rerun: done, 16/16 reach the best minimum.
-- Cause of the non-smooth J at the stalled corner points: open (not further investigated; D37 (4)
-  asked for one targeted check).
+  (non-smoothness persists with a replayed schedule; cause open). D37 (2) s1/s3 rerun: done, 16/16 reach the best minimum.
+- Cause of the non-smooth J at the stalled corner points (near φ_e = ½, α = −5): open (not further
+  investigated; D37 (4) asked for one targeted check).
+- An optimum on the E2 cap is not reachable by shortening along the step (backtracking); such stops are
+  now labelled E2-blocked, not converged. Open for any fit where E2 can bind (I1b noisy fits, I1d).
+- Note (round 3): the trial that triggers an xtol stop is not evaluated, so its halvings are not in the
+  logs; that the 16 reruns are unaffected follows from φ_e(θ̂) ≤ 0.24 and a relative step < 1e-6 [D].
 - I1b–I1d (next request stop). For I1b, starting from the noise-free θ̂ (as the request says) avoids
   the globalization failures seen here; I1d's bilinear fits start from LHS points and may need the
   same attention (budget, low-G_c starts) — to be decided with the user, not changed here.
