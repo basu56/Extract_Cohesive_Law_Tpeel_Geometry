@@ -270,7 +270,9 @@ magnitude, and below the binned solver mismatch at the truth (2.5–4.9e-5 P_pea
   the same 928 increments and 40 cutbacks. So the forward model is unchanged by the D37 code and the
   det_env evaluation is reproducible. The D37 rerun (multi-thread, no det_env) reproduces all eight
   I1a θ̂ to max |Δθ| ≤ 6.5e-6 (not bitwise).
-- **Tests** [D] (SLURM 47057193, code with the round-2 fix): `tests/test_laws.py tests/fe tests/inverse -m "not slow"` 177 passed, 7 deselected (865 s). Earlier, I1a code: CI set (`tests/test_laws.py tests/fe -m "not slow"`):
+- **Tests** [D] (SLURM 47061543, merge candidate rebased on main, commit 296d09a): `pytest tests -m "not slow"`
+  188 passed, 7 deselected (610 s); system-python `tests/test_laws.py` 11 tests OK.
+  Before: (SLURM 47057193, code with the round-2 fix): `tests/test_laws.py tests/fe tests/inverse -m "not slow"` 177 passed, 7 deselected (865 s). Earlier, I1a code: CI set (`tests/test_laws.py tests/fe -m "not slow"`):
   174 passed, 7 deselected (login node, 870 s).
 
 ### Runtime [D]

@@ -271,6 +271,7 @@ Results: `results/inverse/I1_parametric/README.md`; log `docs/INVERSE_LOG.md` (I
 - [D] D37 rerun: 16/16 redrawn s1/s3 starts reach the best minimum (E2 backtracking not triggered).
   J-scan: non-smooth J at `as_s40_a7` prepeak s1 persists with a replayed schedule; cause not established.
 - Review: rounds 1–2 FLAG (fixed), round 3 PASS (authorized by the user, D37 (5)). Tag checkpoint/i1a-20261204.
+- Tests at merge [D]: SLURM 47061543, `pytest tests -m "not slow"` 188 passed, 7 deselected; system-python test_laws 11 OK.
 - Open (carry to F1): (1) an optimum on the E2 cap is not reachable by backtracking along the step
   (now labelled E2-blocked, not converged); (2) cause of the non-smooth J near φ_e = ½, α = −5.
 - Next: user's scientific review of I1a (stop point). I1b paused (D38); I1c, I1d not started.
