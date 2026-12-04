@@ -120,7 +120,7 @@ def main():
     A = np.array(rows, dtype=float)
     t = A[:, 0]
     info = dict(job=job, odb=os.path.abspath(odb_path), odb_sha256=digest, abaqus_version=str(odb.jobData.version),
-                frames=len(rows), a0=a0, x_tip=x_top, node_top=n_top, node_bot=n_bot, ur3_source='field UR')
+                frames=len(rows), a0=a0, x_tip=float(x_top), node_top=int(n_top), node_bot=int(n_bot), ur3_source='field UR')
     hist = {}
     for var in ('ALLSE', 'ALLDMD', 'ALLVD', 'ALLCD', 'ALLWK'):
         rname, ht, hv = history_series(step, 'Assembly', var)
@@ -128,7 +128,7 @@ def main():
             raise RuntimeError('history %s missing' % var)
         hist[var] = np.interp(t, ht, hv)
         info['hist_%s_region' % var] = rname
-        info['hist_%s_n' % var] = len(ht)
+        info['hist_%s_n' % var] = int(len(ht))
         info['hist_%s_time_match' % var] = bool(len(ht) == len(t) and np.array_equal(ht, t))
     if not ur_field:
         rname, ht, hv = history_series(step, '2000001', 'UR3')
@@ -143,7 +143,7 @@ def main():
         for k in range(len(t)):
             v = [A[k, 0], A[k, 1], A[k, 2], A[k, 3], A[k, 4]] + [hist[n][k] for n in
                                                                   ('ALLSE', 'ALLDMD', 'ALLVD', 'ALLCD', 'ALLWK')]
-            v += [x_top, A[k, 5], A[k, 6], A[k, 7], A[k, 8], A[k, 6] - A[k, 8], A[k, 5] - A[k, 7]]
+            v += [float(x_top), A[k, 5], A[k, 6], A[k, 7], A[k, 8], A[k, 6] - A[k, 8], A[k, 5] - A[k, 7]]
             f.write(','.join('%.9g' % x for x in v) + '\n')
     json.dump(info, open(os.path.join(outdir, job + '_f1x.json'), 'w'), indent=1)
     odb.close()
