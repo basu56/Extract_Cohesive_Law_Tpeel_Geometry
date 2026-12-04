@@ -6,15 +6,21 @@
 # Compare afterwards with scripts/inverse/f1_compare_iterates.py.
 #   (Negishi repo root) sbatch --account=tomar --partition=cpu --ntasks=1 --cpus-per-task=1 --mem=4G \
 #       --time=03:00:00 --array=0-1 --job-name=f1_v1it --output=<outdir>/slurm-%a-%A.out \
-#       scripts/inverse/run_f1_v1_iterate.sh <pre-edit code dir> <outdir>
+#       scripts/inverse/run_f1_v1_iterate.sh <pre-edit commit> <outdir>
 set -u
 REPO=${SLURM_SUBMIT_DIR:-$(cd "$(dirname "$0")/../.." && pwd)}
-OLD=${1:?pre-edit code dir}
+OLDC=${1:?pre-edit commit}
 OUT=${2:?outdir}
 T=/scratch/negishi/basu56/tslid_runs
 c=phase1b_alpha_sweep/as_s40_a7
 i=${SLURM_ARRAY_TASK_ID:-0}
-if [ "$i" -eq 0 ]; then CODE=$OLD; TAG=pre_edit; else CODE=$REPO; TAG=f1; fi
+if [ "$i" -eq 0 ]; then
+  CODE=$OUT/code_$OLDC; TAG=pre_edit
+  mkdir -p "$CODE"
+  git -C "$REPO" archive "$OLDC" | tar -x -C "$CODE" && echo "$OLDC" > "$CODE/COMMIT" || { echo "archive failed"; exit 1; }
+else
+  CODE=$REPO; TAG=f1
+fi
 mkdir -p "$OUT/$TAG"
 cd "$REPO"
 source scripts/fe/pin_threads.sh 1
