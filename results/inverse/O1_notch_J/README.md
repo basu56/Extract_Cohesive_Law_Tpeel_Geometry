@@ -49,6 +49,33 @@ calibration are **simulation-only** (G6). Measurable: P, θ1, δ*.
   argparse does not). The θ1 / δ*(a0) / P sin θ1 comparison with ABAQUS still needs implementing.
 - Negishi maintenance today at 16:00 EST.
 
+## Status (2026-12-04, after 47088280) — STOPPED, Class B: see `APPROVAL_REQUEST.md`
+
+- 47088280 (analysis) COMPLETED, exit 0 [D]. Its outputs are committed: `o1_summary.csv` (21 laws),
+  `o1_calibration.csv`, `o1_J_delta.{png,pdf}`, `records/` (1.7 MB).
+- physics-reviewer round 1: **FLAG** on V1, V2 and V3 (`reviews/A0-A2_round1.md`). It recomputed the key
+  numbers from the raw CSVs, and they match.
+- Class B items, detailed in `APPROVAL_REQUEST.md`:
+  - **Mixity.** The nodal jump ratio at a0 is 0.31 before the peak. The cohesive ratio is ≤ 1.2e-3.
+  - **Refuted [H].** J from P, θ1 and an elastic c(θ1) misses by 1.8–2.2 % G_c, against a 0.08 % floor.
+    R/P² depends on the law near the peak (up to 3.4 %).
+  - **Unplanned statistic and masks.** A post-hoc statistic (c0) and two data masks that are not in PLAN.md.
+- Item 1 [D]: |J_A − (Φ(δ*) − Φ(L))| ≤ 0.26 % G_c inside the D26 window, for all 21 laws.
+- Not done:
+  - A3, the ABAQUS comparison;
+  - the test log;
+  - direct tests of `tip_state` and the load-face term;
+  - figure labels;
+  - the final results section.
+
+  These are waiting for the decision. Python could not be run in this session (tool permission).
+- Refuted or partly failed plan [H]s, to be written up in full after the decision:
+  - **S4a reproduction ≤ 1e-9.** It holds in the window (≤ 5e-12). On the full record it fails for 5 runs:
+    3 take different increment paths in the collapse, and 2 differ by 2e-7 and 7e-7.
+  - **Plateau within 0.5 %.** min 0.9937 for sw_s58.
+  - **R_leg face vs EDI ≤ 5 %.** The median is 5.5 %. In absolute terms it is ≤ 0.0027 G_c.
+  - **E6 for as_s21_a7.** −0.0212, a known failure since S4a.
+
 ## Resume instructions (next session, once scratch reads are normal again)
 
 ```bash

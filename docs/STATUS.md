@@ -10,7 +10,7 @@ peak traction (not on individual parameters). See `docs/IDENTIFICATION_STRATEGY.
 
 ## Pending approvals
 
-(none)
+- 2026-12-04 o1 Part A: notch-tip jump mixity 0.31 (cohesive ≤ 1e-3); elastic J calibration refuted (2 % G_c) — `results/inverse/O1_notch_J/APPROVAL_REQUEST.md` (branch o1)
 
 ## Where we are
 
