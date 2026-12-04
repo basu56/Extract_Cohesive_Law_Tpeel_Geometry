@@ -632,3 +632,22 @@ scrontab job ends SLURM kills every process it started (the agents included); th
 PIDs are host-bound; agents need network access from a compute node. After a cluster outage: log in
 to login02, `tmux new -s dispatch`, `tools/sync/dispatcher.sh`. Details: `docs/DISPATCH.md`.
 Status: agreed.
+
+## 2026-12-03 — D37: I1a user decisions (on the I1a review; item 5 added 2026-12-04)
+Decision (user, on the round-1 physics review of I1a; quoted in `results/inverse/I1_parametric/README.md` Settings):
+1. **Bounds.** The optimizer search box is not the D9 generation range. Rule: search box ⊇ generation
+   range, limited only by forward-model validity. σ_c ∈ [10, 60] MPa, G_c ∈ [0.1, 0.8] N/mm,
+   α ∈ [−5, 10]. No rerun; the bias gate is evaluated with this box.
+2. **E2.** Projection is retired from I1b onward. Starts are drawn from the admissible set (redraw any
+   with φ_e > ½); steps that leave the admissible set are shortened along the step (backtracking), not
+   projected. I1a best estimates stand (E2 inactive at all eight θ̂; φ_e stated). Starts s1 and s3 are
+   rerun for all 8 case × window combinations with the new handling.
+3. **Stopping.** At most 30 accepted steps and 60 forward evaluations; a trial within 1e-6 (relative)
+   of an already evaluated θ is not evaluated.
+4. **Non-smooth J.** One targeted check at `as_s40_a7` prepeak s1: J on a 3×3 grid in (ln σ_c, α),
+   step 1e-3, adaptive and replayed schedule (det_env); the cause is labelled [D] only if the
+   non-smoothness disappears with the fixed schedule. (Outcome: it persists; cause not labelled.)
+5. Review round 3 authorized by the user (2026-12-04) as an exception to the two-round limit, for the
+   round-2 fixes (decision file `docs/requests/decisions/2026-12-04-01_i1_I1a_round3.md`; round 3 PASS,
+   `results/inverse/I1_parametric/reviews/I1a_round3.md`).
+Status: **agreed**.

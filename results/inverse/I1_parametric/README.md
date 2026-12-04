@@ -406,6 +406,6 @@ magnitude, and below the binned solver mismatch at the truth (2.5–4.9e-5 P_pea
   now labelled E2-blocked, not converged. Open for any fit where E2 can bind (I1b noisy fits, I1d).
 - Note (round 3): the trial that triggers an xtol stop is not evaluated, so its halvings are not in the
   logs; that the 16 reruns are unaffected follows from φ_e(θ̂) ≤ 0.24 and a relative step < 1e-6 [D].
-- I1b–I1d (next request stop). For I1b, starting from the noise-free θ̂ (as the request says) avoids
+- I1b–I1d (next request stop; I1b paused by D38, I1d reframed by D38). For I1b, starting from the noise-free θ̂ (as the request says) avoids
   the globalization failures seen here; I1d's bilinear fits start from LHS points and may need the
   same attention (budget, low-G_c starts) — to be decided with the user, not changed here.
