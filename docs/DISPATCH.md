@@ -54,7 +54,14 @@ tmux new -s dispatch
 
 ## Logs and what is running
 
-All state is in `~/.tslid_dispatch/` (home, not scratch):
+**Live state dir (2026-12-04): `~/.tslid_dispatch_b`.** The dispatcher in tmux is currently started
+with `TSLID_DISPATCH_STATE=~/.tslid_dispatch_b`, because before R5 a running agent kept the lock on
+`~/.tslid_dispatch/lock` (fd 9 was inherited by launched agents). R5 (D43) closes fd 9 for every
+child (`exec 9>&-` in the launch subshell, `9>&-` on the loop `sleep`); test:
+`python3 tools/sync/test_dispatcher_lock.py` (PASS on the fixed script, FAIL on the pre-R5 script).
+In the paths below, read `~/.tslid_dispatch_b` for `~/.tslid_dispatch` while that is the live dir.
+
+All state is in `~/.tslid_dispatch/` (home, not scratch; default `TSLID_DISPATCH_STATE`):
 
 | File | Content |
 |---|---|

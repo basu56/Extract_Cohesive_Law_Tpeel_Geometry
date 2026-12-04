@@ -58,7 +58,10 @@ launch(){ # key slot dir prompt
   if [ $DRY = 1 ]; then log "DRY: would run in $dir: $prompt"; return; fi
   # R4 fix: do not mark an entry done (it would never start) if its directory is not a git checkout.
   git -C "$dir" rev-parse --git-dir >/dev/null 2>&1 || { log "$key: $dir is not a git checkout; not started"; return; }
-  ( cd "$dir" && setsid nohup $CLAUDE -p "$prompt" $FLAGS > "$STATE/logs/$key.log" 2>&1 < /dev/null & echo $! > "$STATE/run.$slot" )
+  # R5 fix (D43): close the lock fd (9) for everything the launch starts; otherwise a running agent
+  # (and the background subshell around `cd && setsid ...`, whose PID is $!) keeps the flock after the
+  # dispatcher exits and no new dispatcher can start. Closing it only on `setsid` is not enough.
+  ( exec 9>&-; cd "$dir" && setsid nohup $CLAUDE -p "$prompt" $FLAGS > "$STATE/logs/$key.log" 2>&1 < /dev/null & echo $! > "$STATE/run.$slot" )
   mark "$key"; log "started $key in $dir (log $STATE/logs/$key.log)"
 }
 
@@ -113,5 +116,5 @@ while true; do
   sync_main && queue
   resume_waiting
   [ $ONCE = 1 ] && break
-  sleep "$INTERVAL"
+  sleep "$INTERVAL" 9>&-   # R5 fix: an orphaned sleep must not hold the lock after the dispatcher is killed
 done
