@@ -11,7 +11,11 @@ REPO=${TSLID_REPO:-${SLURM_SUBMIT_DIR:-$(cd "$(dirname "$0")/../.." && pwd)}}
 DIR=${1:?rundir}
 mkdir -p "$DIR" && cd "$DIR" || exit 1
 echo "repo $(git -C "$REPO" rev-parse --short HEAD) dir $DIR"
-GEN="python3 $REPO/src/tslid/build_tpeel_inp.py --outdir . --law alpha --alpha 0 --Gc 0.4 --delta 1.6"
+# R5 (D43): the Phase-0 base settings are passed explicitly (the builder defaults became the D16
+# production values in D41). Base = viscosity 1e-3 s, n_inc 400, h_coh 0.1 mm, delta 1.6 mm
+# (results/phase0/convergence/README.md; stored decks tslid_runs/phase0_convergence/cv_*.json, built
+# at 9e338c8). Options given later on a line (--h-coh, --n-inc, --viscosity) override these.
+GEN="python3 $REPO/src/tslid/build_tpeel_inp.py --outdir . --law alpha --alpha 0 --Gc 0.4 --delta 1.6 --viscosity 1e-3 --n-inc 400 --h-coh 0.1"
 for s in 40 58 21; do
   $GEN --job cv_s${s}_base  --sigc $s
   $GEN --job cv_s${s}_h050  --sigc $s --h-coh 0.05
