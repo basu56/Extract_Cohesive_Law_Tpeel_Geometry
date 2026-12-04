@@ -105,7 +105,10 @@
   "other_columns": {
    "script": "scripts/inverse/f1_extract_truth_odb.py",
    "script_sha256": "50c40547caa7758ea9a89198ab1ecf886c50f3c0a0e33547669eb6fa972904d7",
-   "commit": "083249b",
+   "commit": "c75efb0",
+   "run_commit": "528aa68",
+   "slurm_job": "47068645",
+   "run_dir": "/scratch/negishi/basu56/tslid_runs/f1/extract2",
    "format": "%.9g (float32 as stored in the ODB)",
    "ur3_source": "history Node PART-1-1.2000001",
    "history_time_match": {
@@ -119,7 +122,7 @@
   },
   "export": {
    "script": "scripts/inverse/f1_export_truth.py",
-   "commit": "083249b"
+   "commit": "c75efb0"
   }
  },
  "notch_tip": {
