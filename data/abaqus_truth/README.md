@@ -40,7 +40,7 @@ mm–N–MPa; energies N·mm; rotation rad; time = step time (s, the deck's `*St
 No smoothing, no binning. The D29 bins are applied by the consumer (`tslid.inverse.data.observed`).
 
 **Respect `d_end` (`meta.json`).** The records run to Δ = 1.6 mm, past the end of the D26 window. After `d_end`
-the σ_c front reaches the end of the ligament and the remaining bond collapses; the cohesive viscous-regularization
+the σ_c front reaches the end of the ligament and the remaining bond collapses [I, mechanism not checked]; the cohesive viscous-regularization
 energy then rises to up to 14.7 % of the damage dissipation (max ALLCD / ALLDMD over frames with ALLDMD > 1 % of
 its final value: 1.9e-4 – 0.147 after `d_end` across the 23 records, 0.065 for `sw_s40` — the 6.5 % quoted in F1.0
 review round 1 is that record only; inside the window ≤ 1.42e-4 for every record. `scripts/inverse/f1_truth_checks.py`,

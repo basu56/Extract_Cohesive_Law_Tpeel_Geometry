@@ -29,7 +29,8 @@ inversion read).
   from scratch; d_end, δ_peak, P_peak, params equal; D29 binned vectors identical in both windows.
 - `test_record_self_consistent`: failed for all 23 in 47069364 at the dn_tip check; the cause was a
   test-construction error (atol 1e-12 below the `%.9g` text rounding of the printed node columns). Fixed by
-  setting the tolerance to the analytic rounding bound (63133ea, V1 debug attempt 1; no data or code changed).
+  setting the tolerance to 1.5e-8 (|top| + |bot|) (63133ea, V1 debug attempt 1; no data or code changed); that value
+  was 1.5× looser than the rounding bound and the change was Class B (below); the decided bound is 1e-8.
   Rerun 47072809: **268 passed**, 7 deselected (slow); system-python test_laws 11 OK.
 - Production forward run bit-identical to the I1a reference (47069051_6: `as_s40_a7` prepeak s1, det_env,
   1 thread, J = 474527.41446325695, 928 increments, 40 cutbacks = reference), code 083249b. **Scope:** this
@@ -58,7 +59,7 @@ inversion read).
   7 deselected; system-python test_laws 11 OK.
 
 **ALLCD / ALLDMD per record [D]** (`f1_truth_checks.py`, 47085217; max over frames with ALLDMD > 1 % of its final
-value). Inside the D26 window (u ≤ d_end): 6.7e-5 – 1.42e-4 (max `sw_s58`), consistent with the D16 viscous floor.
+value). Inside the D26 window (u ≤ d_end): 6.7e-5 – 1.42e-4 (max `sw_s58`) [D]; [I] of the order expected from viscosity 1e-4 (D16).
 After d_end: 1.9e-4 (`sw_s25`) – 0.147 (`sw_s58`); `sw_s40` 0.065. The "6.5 %" quoted in review round 1 is the
 `sw_s40` value only; `data/abaqus_truth/README.md` corrected to give the range. Frames after d_end are excluded by
 every consumer (full window ends at d_end).
