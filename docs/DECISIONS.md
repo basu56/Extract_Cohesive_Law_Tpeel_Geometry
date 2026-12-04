@@ -559,3 +559,22 @@ floor, unexplained). Decisions (user):
 8. **Merge.** Review round 4 FLAG (the floor in item 4) resolved by the user's agreement to the
    amendment; merge authorised.
 Status: **agreed**.
+
+## 2026-12-03 — D38: Identification target = the admissible family of laws
+Decision (user, on Claude Web's proposal): `docs/IDENTIFICATION_STRATEGY.md`.
+- Central question: if P–δ cannot identify the traction–separation law uniquely, what is the minimum
+  additional physics-based information that constrains it enough to recover its shape?
+- Success is judged on the law (cumulative dissipation W(δ)/G_c and peak-traction error), not on
+  individual parameter errors.
+- K is an assumed input with range 7150–13100 MPa/mm (brittle nanoclay epoxy, E/t to constrained
+  modulus/t; Singh et al., Polymer); deck value 8500 unchanged. It is not identified.
+- Admissibility for the family study is the physical limit φ_e < 1 (a softening branch exists);
+  D10's φ_e ≤ ½ remains the convention elsewhere, and is not physics.
+- Tolerances are model-accuracy levels (solver floor 4e-4 P_peak; input uncertainty from N1), not
+  noise statistics. I1b is paused.
+- Brittle adhesives only.
+- Work: F1 (admissible family and minimum added information, D39); O1 redirected from the gauge
+  opening to the notch-tip J–δ* route (D34); N1 supplies the input-uncertainty tolerance; I1d is
+  reframed (is a wrong-shape fit inside or outside the family?); I2 to be rewritten after F1;
+  X2 (second geometry) decided after F1. `O1_GAUGE_OPENING.md` is superseded.
+Status: **agreed**.

@@ -3,6 +3,9 @@
 > 2026-12-03 (D32): K is a physical assumed input (E_a/t), not a numerical penalty; noise
 > levels are points of a studied range. Everything else unchanged.
 
+> 2026-12-03 (D38): I1b paused. I1d reframed: report whether the best bilinear fit lies inside the
+> admissible family of F1 at each tolerance, and its W(δ)/G_c error. I2 will be rewritten after F1.
+
 Written by Claude Web, 2026-11-15. Session log: `docs/sessions/2026-11-15_web_inverse-plan.md`.
 Decision: D31 (inverse phase I1–I2 design).
 

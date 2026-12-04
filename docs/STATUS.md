@@ -2,6 +2,12 @@
 
 _Last updated: 2026-12-03 (I0, see the last update section) by Claude Code. Overwrite this page each session._
 
+## Direction (D38)
+
+Identification target is the admissible family of laws and its width, judged on W(δ)/G_c and
+peak traction (not on individual parameters). See `docs/IDENTIFICATION_STRATEGY.md` and the revised
+`docs/requests/WORKFLOW.md`. I1b paused; O1 redirected to the notch-tip J–δ* route; F1 next.
+
 ## Where we are
 
 **Phase 0 — infrastructure and verification.**

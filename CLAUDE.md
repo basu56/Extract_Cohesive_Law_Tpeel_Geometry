@@ -59,6 +59,7 @@ bridging or multi-stage laws yet; Phase 1 uses the one-parameter shape family in
     `.claude/commands/run-task.md`. Never start the next request without the user.
 
 Fracture constitutive law = the interface traction–separation law (D32). Macroscopic G_c(ℓ) or G_c(ℓ̇) is a different object.
+Identification target (D38): the admissible family of laws and its width, judged on W(δ)/G_c and peak traction; see `docs/IDENTIFICATION_STRATEGY.md`.
 
 ## Cluster rules (Purdue HPC, SLURM)
 
