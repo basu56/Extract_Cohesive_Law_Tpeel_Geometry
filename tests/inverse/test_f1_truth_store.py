@@ -40,15 +40,16 @@ def test_record_self_consistent(job):
     assert np.max(np.abs(h["P_odb"] - h["P"])) <= 1e-7 * m["P_peak"]
     # each column is printed independently with %.9g (relative rounding <= 5e-9 per value); dn/dt were formed
     # exactly in float64 from the float32 node values before printing, so the printed difference agrees with the
-    # printed dn/dt to <= 5e-9 (|d| + |top| + |bot|) <= 1.5e-8 (|top| + |bot|).
+    # printed dn/dt to <= 5e-9 (|d| + |top| + |bot|), and since |d| = |top - bot| <= |top| + |bot| this is
+    # <= 5e-9 * 2 (|top| + |bot|) = 1e-8 (|top| + |bot|) (strict text-rounding bound; user decision 2026-12-04, D39).
+    # A wrong node or sign gives an error of order |U| and is still caught.
     for d, top, bot in (("dn_tip", "U2_top_tip", "U2_bot_tip"), ("dt_tip", "U1_top_tip", "U1_bot_tip")):
-        tol = 1.5e-8 * (np.abs(h[top]) + np.abs(h[bot])) + 1e-300
+        tol = 1e-8 * (np.abs(h[top]) + np.abs(h[bot])) + 1e-300
         assert np.all(np.abs(h[d] - (h[top] - h[bot])) <= tol), d
     r = truth_store.record(job)
     assert r["P_peak"] == m["P_peak"] and r["delta_peak"] == m["delta_peak"]
-    for k in ("sigc", "Gc", "alpha", "K0"):
-        assert m["params"][k] == m["law"]["TIP"][{"sigc": "sig", "Gc": "G", "K0": "K", "alpha": "alpha"}[k]] or \
-            k == "alpha"
+    for k, lk in (("sigc", "sig"), ("Gc", "G"), ("alpha", "alpha"), ("K0", "K")):
+        assert m["params"][k] == m["law"]["TIP"][lk], k
 
 
 @pytest.mark.parametrize("job", JOBS)
@@ -66,3 +67,25 @@ def test_record_equals_scratch(job):
     assert set(oa) == set(ob) == {"prepeak", "full"}
     for w in oa:
         assert bitwise(oa[w][0], ob[w][0]) and bitwise(oa[w][1], ob[w][1]), w
+
+
+I1A_RUN = "/scratch/negishi/basu56/tslid_runs/inverse_I1a"
+
+
+@pytest.mark.parametrize("job", ["sw_s40", "as_s40_a7", "sw_s21", "as_s21_am3"])
+def test_record_equals_i1a_inputs(job):
+    """The stored record reproduces the data the I1a inversions used (F1.0 review item 5): D29 bin edges and
+    binned data of both windows bitwise equal to <job>_full_truth.npz (i1a_invert.py --truth), and d_end,
+    delta_peak, P_peak equal to the I1a truth JSON."""
+    import json
+    z, j = os.path.join(I1A_RUN, job + "_full_truth.npz"), os.path.join(I1A_RUN, job + "_full_truth.json")
+    if not (os.path.exists(z) and os.path.exists(j)):
+        pytest.skip("I1a run directory not available")
+    Z, J = np.load(z), json.load(open(j))
+    r = truth_store.record(job)
+    o = observed(r)
+    for w in ("prepeak", "full"):
+        assert bitwise(o[w][0], Z[w + "_edges"]), w
+        assert bitwise(o[w][1], Z[w + "_ydata"]), w
+    for k in ("d_end", "delta_peak", "P_peak"):
+        assert r[k] == J[k], k

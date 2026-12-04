@@ -58,3 +58,19 @@ sign error, and tightening to the strict bound is the smallest tolerance that is
 sound, but it changes committed data files for a quantity no F1 result uses.
 
 ## Decision (filled by the user, then recorded as D<n>)
+
+Decided by the user on 2026-12-04; decision file `docs/requests/decisions/2026-12-04-03_f1_F1.0.md` (origin/main
+64baf22). Recorded verbatim in substance; to be recorded at merge under D39 (F1) as items 1 and 2.
+1. **Test tolerance: Option A.** The dn_tip/dt_tip self-consistency test uses the strict text-rounding bound
+   1e-8·(|top| + |bot|) (not 1.5e-8), with the code comment's arithmetic corrected. Rationale recorded: the stored
+   columns are printed with %.9g, so agreement beyond ~1e-8 relative is impossible; the quantity is simulation-only
+   and enters no misfit; a real node or sign error is of order |U| and is still caught.
+2. **α bounds for F1 only: α ∈ [−10, 20]** (D37's box [−5, 10] stays unchanged everywhere else). Reason: F1 measures
+   the width of the admissible family; a conventional bound must not set it. Members that the mesh does not resolve
+   (elements across ℓ_cz) are flagged, as planned; members still on the new bound are labelled box-limited. Add to
+   ASSUMPTIONS B5 at merge ("F1: α ∈ [−10, 20], D39").
+3. Then resume F1.0: rerun tests, the open V1/G8 items 1–5 above, re-review F1.0, checkpoint, continue with F1.1.
+4. ALLCD rises to 6.5 % of ALLDMD after d_end (end-of-ligament collapse): respect d_end; state it in
+   `data/abaqus_truth/README.md`.
+5. Negishi maintenance 2026-12-04 16:00 EST: size SLURM time limits so jobs do not cross the reservation, or submit
+   after it; record waits in WAITING.json.

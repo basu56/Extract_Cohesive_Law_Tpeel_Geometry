@@ -50,7 +50,13 @@ def text_columns(path, names):
     return [[ln.split(",")[i] for i in idx] for ln in lines[1:] if ln.strip()]
 
 
-def export(job, rundir, f1x, data_root, commit):
+def export(job, rundir, f1x, data_root, commit, run_commit=None, run_job=None):
+    """Write data/abaqus_truth/<job>/{history.csv, meta.json}.
+
+    commit: repo commit of this export (and of the extractor file, whose sha256 is recorded).
+    run_commit, run_job: repo commit and SLURM job at which f1_extract_truth_odb.py actually ran (provenance;
+    the extractor file must be unchanged between run_commit and commit, which the caller checks).
+    """
     resp = os.path.join(rundir, job + "_response.csv")
     tpu = text_columns(resp, ["time", "delta", "P"])
     xl = open(os.path.join(f1x, job + "_f1x.csv")).read().splitlines()
@@ -97,7 +103,9 @@ def export(job, rundir, f1x, data_root, commit):
             other_columns=dict(script="scripts/inverse/f1_extract_truth_odb.py",
                                script_sha256=sha_file(os.path.join(REPO, "scripts", "inverse",
                                                                    "f1_extract_truth_odb.py")),
-                               commit=commit, format="%.9g (float32 as stored in the ODB)",
+                               commit=commit, run_commit=run_commit, slurm_job=run_job,
+                               run_dir=os.path.abspath(f1x),
+                               format="%.9g (float32 as stored in the ODB)",
                                ur3_source=xinfo.get("ur3_source"),
                                history_time_match={k: v for k, v in xinfo.items() if k.endswith("time_match")}),
             export=dict(script="scripts/inverse/f1_export_truth.py", commit=commit)),
@@ -114,13 +122,20 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("f1x")
     ap.add_argument("--data", default=os.path.join(REPO, "data", "abaqus_truth"))
+    ap.add_argument("--extract-commit", required=True, help="repo commit at which the extraction job ran")
+    ap.add_argument("--extract-job", required=True, help="SLURM job ID of the extraction")
     a = ap.parse_args()
     commit = subprocess.check_output(["git", "-C", REPO, "rev-parse", "--short", "HEAD"]).decode().strip()
+    # the recorded extractor sha256 is that of the file at `commit`; it must be the file that ran
+    xs = "scripts/inverse/f1_extract_truth_odb.py"
+    if subprocess.call(["git", "-C", REPO, "diff", "--quiet", a.extract_commit, "HEAD", "--", xs]) != 0 or \
+            subprocess.call(["git", "-C", REPO, "diff", "--quiet", "HEAD", "--", xs]) != 0:
+        raise SystemExit("%s differs between %s and the working tree" % (xs, a.extract_commit))
     rows = []
     for sw in SWEEPS:
         for odb in sorted(glob.glob(os.path.join(T, sw, "*.odb"))):
             job = os.path.splitext(os.path.basename(odb))[0]
-            m = export(job, os.path.join(T, sw), a.f1x, a.data, commit)
+            m = export(job, os.path.join(T, sw), a.f1x, a.data, commit, a.extract_commit, a.extract_job)
             c = m["checks"]
             sz = sum(os.path.getsize(os.path.join(a.data, job, f)) for f in ("history.csv", "meta.json"))
             rows.append((job, m["rows"], c["time_max_abs_diff"], c["u_max_abs_diff_rel"], c["P_max_abs_diff_rel"], sz))

@@ -31,13 +31,20 @@ mm–N–MPa; energies N·mm; rotation rad; time = step time (s, the deck's `*St
 | `u` | load-point displacement RP1 U2 − RP2 U2 (RP2 clamped ⇒ = RP1 U2), mm. **Exact text of `<job>_response.csv`** (`src/tslid/extract_tpeel_odb.py`, `%.8g`), i.e. the numbers I0 and I1a used |
 | `P` | load RP1 RF2, N (same source and format as `u`) |
 | `u_odb`, `P_odb` | the same two quantities re-extracted from the ODB at float32 precision (`%.9g`); differ from `u`, `P` only by the 8-digit rounding |
-| `U1_rp1` | RP1 U1, mm (free) |
+| `U1_rp1` | RP1 U1, mm (free). RP1 = node 2000001 (`*Nset, nset=RP1` in every deck, at x = load_line_x = 3.162 mm; checked in `sw_s40.inp` and `as_s40_a7.inp`, same builder numbering for all 23) |
 | `UR3_rp1` | RP1 UR3, rad (free) |
 | `ALLSE`, `ALLDMD`, `ALLVD`, `ALLCD`, `ALLWK` | whole-model strain energy, damage dissipation, viscous dissipation, cohesive viscous-regularization energy, external work (ABAQUS history output at the frame time), N·mm |
 | `U1_top_tip`, `U2_top_tip`, `U1_bot_tip`, `U2_bot_tip` | displacements of the upper / lower bond-face node at x = a0 = 18 mm (notch tip), mm |
-| `dn_tip`, `dt_tip` | opening across the bond line at x = a0: `dn = U2_top − U2_bot` (normal), `dt = U1_top − U1_bot` (tangential), **global** components. This is the separation of the first cohesive element at its notch-tip quadrature point (COH2D4 uses nodal quadrature, S2); it is not rotated into the element's deformed frame (rotations ≤ 0.03 rad) |
+| `dn_tip`, `dt_tip` | opening across the bond line at x = a0: `dn = U2_top − U2_bot` (normal), `dt = U1_top − U1_bot` (tangential), **global** components. This is the separation of the first cohesive element at its notch-tip quadrature point (COH2D4 uses nodal quadrature, S2); it is not rotated into the element's deformed frame. The rotation of that element is not stored and not quantified here (no claim on its size); a consumer that needs the local normal/tangential separation must form it from the node displacements of the element |
 
 No smoothing, no binning. The D29 bins are applied by the consumer (`tslid.inverse.data.observed`).
+
+**Respect `d_end` (`meta.json`).** The records run to Δ = 1.6 mm, past the end of the D26 window. After `d_end`
+the σ_c front reaches the end of the ligament and the remaining bond collapses; the cohesive viscous-regularization
+energy then rises to about 6.5 % of the damage dissipation (ALLCD / ALLDMD, F1.0 review round 1; per-record values
+inside and after the window: `scripts/inverse/f1_truth_checks.py`, output in `results/inverse/F1_family/README.md`).
+Frames with u > `d_end` are not a valid test of a constitutive law (energy gate G3); every consumer of `history.csv`
+must cut at `d_end`, as `data.observed` does for the full window.
 
 `<job>/meta.json` — `law` and `params` (the deck JSON written by the builder: every builder option), `geometry`,
 `builder` (script, commit, deck sha256, deck header), `abaqus_version`, `slurm_job`, `rundir`, `odb` and
@@ -56,4 +63,9 @@ sha256 of the response csv and of the extractor), `notch_tip` (x, node labels, d
    40 min per run on one core.
 3. Extraction: `abaqus python src/tslid/extract_tpeel_odb.py <job>.odb` (→ `<job>_response.csv`, `_profiles.npz`),
    then `abaqus python scripts/inverse/f1_extract_truth_odb.py <job>.odb <dir>` and
-   `python scripts/inverse/f1_export_truth.py <dir>` (SLURM wrapper `scripts/inverse/run_f1_extract.sh`).
+   `python scripts/inverse/f1_export_truth.py <dir> --extract-commit <c> --extract-job <id>` (SLURM wrappers
+   `scripts/inverse/run_f1_extract.sh`, `run_f1_export.sh`). The records here: extraction SLURM 47068645 at repo
+   528aa68 (`tslid_runs/f1/extract2/`); the extractor is unchanged between 528aa68 and the export commit (checked by
+   the exporter; recorded in `meta.json` → `extraction.other_columns`). An earlier attempt, 47068603
+   (`tslid_runs/f1/extract/`), failed on the first six `sw_*` records (float32 in JSON; truncated JSON files) and
+   is not used.

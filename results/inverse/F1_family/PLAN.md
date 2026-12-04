@@ -70,10 +70,16 @@ added physical information (strength bound, δ_f, one J–δ* point) shrinks tha
 - Records: r*(σ_c), α*, G_c*, φ_e, δ_f, ℓ_cz, elements across ℓ_cz, evaluations, cost, stop reason.
 - [H1] (request): r*(σ_c) is a shallow valley; G_c* within 0.1 % of the truth along it; α* rises with σ_c,
   slope ≈ 13 per unit ln σ_c (D18 / S5c Fisher weak direction d ln σ_c/dα ≈ 0.07–0.11 → dα/d ln σ_c ≈ 9–14).
-- **Known consequence of the D37 box (B5) [I, stated before the runs]:** with slope ≈ 13, α* would leave
-  α ∈ [−5, 10] within the grid (e.g. `sw_s40` below σ_c ≈ 27, `as_s40_a7` above σ_c ≈ 50). Members with α*
-  on a box bound are labelled **box-limited**; the family edge there is set by the box (a convention), not by
-  τ. This is reported per truth and τ, never hidden. Changing the box is Class B (not done).
+- **α box for F1 (user decision 2026-12-04, `docs/requests/decisions/2026-12-04-03_f1_F1.0.md`; D39 and B5 at
+  merge): α ∈ [−10, 20]** (D37's [−5, 10] unchanged everywhere else). Reason: with slope ≈ 13 [H1], α* would have
+  left [−5, 10] within the grid (e.g. `sw_s40` below σ_c ≈ 27, `as_s40_a7` above σ_c ≈ 50) and the box, a
+  convention, would have set the family width. With [−10, 20], the same estimate puts the bound at σ_c ≈ 18
+  (`sw_s40`, α = −10) and σ_c ≈ 109, beyond the grid (`as_s40_a7`, α = 20) [I, from the H1 slope, not a result]. Members still on a bound
+  are labelled **box-limited**; members the mesh does not resolve (elements across ℓ_cz) are flagged
+  **under-resolved**. Both reported per truth and τ, never hidden.
+- F1.1 V1 addition (new α range): the production truths span α ∈ [−3, 7]; α ∈ [−10, 20] is new range. Before the
+  profile, a unit test checks that the law tables used by tslid.fe at α ∈ {−10, 20} (σ_c extremes of the grid)
+  satisfy E1 (exact G_c) and E3; a single-element tslid.fe check at α = −10 and 20 if a test for it exists.
 - σ_c > 60 MPa lies above the B5 σ_c search bound; σ_c is not searched in F1 (it is the fixed profile
   coordinate, grid given by the approved request up to √(2KG_c)), so B5's σ_c bound does not apply.
 - V2: one det_env rerun of one representative grid-point evaluation (bitwise J); differences stated against
@@ -123,7 +129,8 @@ New: `src/tslid/inverse/family.py`, `src/tslid/inverse/truth_store.py`, `scripts
 
 ## Assumptions used (ASSUMPTIONS.md IDs)
 A1, A2, A3, A4 (K = 8500 fixed, assumed input), A5 (α family), A6, A7, A8; B3 (φ_e < 1, this study), B2 (φ_e ≤ ½
-elsewhere, unchanged), B5 (search box for ln G_c, α; see the box-limited note), B1 (truth G_c 0.4);
+elsewhere, unchanged), B5 (search box for ln G_c; α box for F1 = [−10, 20] by the user's decision of 2026-12-04, to be
+added to B5 at merge), B1 (truth G_c 0.4);
 C1 (production settings), C2 (floor 4e-4), C3 (D29 bins, full window), C4 (D26 window for E4–E6), C6 (τ
 levels), C7 (same-mesh truth; finer-mesh check = F1.5). No assumption outside the register is needed.
 Added-information resolutions in F1.3 (±10/20 %, ±1/2/5 µm, ±2 % G_c) are stated in the approved request.

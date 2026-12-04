@@ -12,8 +12,11 @@ Labels: [D] demonstrated, [H] hypothesis, [I] interpretation. Tolerances τ are 
 
 **Runs.** SLURM 47068645 (extraction of 23 ODBs, 5 min, 1 core; output
 `/scratch/negishi/basu56/tslid_runs/f1/extract2/`). **Failed run, reported:** SLURM 47068603 (first submission)
-wrote every CSV but failed on every JSON (`float32` not JSON-serializable); output discarded
-(`/scratch/negishi/basu56/tslid_runs/f1/extract/`), script fixed in 528aa68, all 23 rerun in 47068645.
+failed on the JSON of the first six records `sw_s21 … sw_s45` (`float32` not JSON-serializable; truncated JSON
+files), script fixed in 528aa68 while it was running, all 23 rerun in 47068645. Correction (2026-12-04 resume): the
+earlier note "failed on every JSON" was wrong; the other 40 files in `extract/` are byte-identical to `extract2/`
+(the later records evidently ran the fixed script). `extract/` is not used; the export read `extract2/` (the
+truncated `sw_*` JSONs in `extract/` would not parse).
 Export on the login node (text processing only).
 
 **Records [D].** 23 records (`phase1a_sigc_sweep` 9, `phase1b_alpha_sweep` 14), 4.11 MB total, largest
@@ -34,8 +37,15 @@ inversion read).
   `check_energy_constraints` nor `Bounds.admissible` is called on that path; reviewer F1.0 round 1). The
   edit's default behaviour is unchanged by code inspection only. The request's "one I1a inversion iterate
   bit-identical" is **still owed**.
-- **Open (Class B, APPROVAL_REQUEST.md):** the tolerance change in 63133ea loosened a test tolerance, which
-  PHYSICS_GATES §2 reserves to the user; it was wrongly handled as Class A.
+- **Class B, answered:** the tolerance change in 63133ea loosened a test tolerance, which PHYSICS_GATES §2 reserves
+  to the user; it was wrongly handled as Class A (APPROVAL_REQUEST.md). User decision 2026-12-04 (Option A): strict
+  text-rounding bound 1e-8 (|top| + |bot|), comment arithmetic corrected
+  (`docs/requests/decisions/2026-12-04-03_f1_F1.0.md`). Same decision: α ∈ [−10, 20] for F1 only.
+- Resume items (review round 1, Class A): params check that always passed for α fixed (now compares all four);
+  `test_record_equals_i1a_inputs` (D29 edges and binned data of both windows bitwise vs the I1a
+  `<case>_full_truth.npz`; d_end, δ_peak, P_peak vs the I1a truth JSON); meta.json extraction provenance
+  (commit 528aa68, SLURM 47068645); RP1 = node 2000001 checked in the decks; unlabelled rotation statement removed
+  from `data/abaqus_truth/README.md`; d_end / ALLCD note added there. Results: TBD (jobs below).
 
 **V2 [D].** New ODB extraction against the stored text: |Δu| ≤ 3.1e-8 max|u|, |ΔP| ≤ 1.1e-8 P_peak at
 every frame (8-digit text rounding; far below the D16 floor 4e-4 P_peak).

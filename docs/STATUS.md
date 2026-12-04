@@ -10,7 +10,7 @@ peak traction (not on individual parameters). See `docs/IDENTIFICATION_STRATEGY.
 
 ## Pending approvals
 
-- 2026-12-04 f1/F1.0: ratify or reject the test-tolerance change in 63133ea (PHYSICS_GATES §2) — `results/inverse/F1_family/APPROVAL_REQUEST.md` (branch f1)
+- (none open) — f1/F1.0 answered 2026-12-04: Option A + F1 α ∈ [−10, 20] (`docs/requests/decisions/2026-12-04-03_f1_F1.0.md`; to D39 at merge)
 
 ## Where we are
 

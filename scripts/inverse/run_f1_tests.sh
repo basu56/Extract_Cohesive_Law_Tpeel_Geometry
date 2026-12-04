@@ -8,6 +8,8 @@ cd "$REPO"
 echo "$(date) repo $(git -C "$REPO" rev-parse --short HEAD) host $(hostname) status: $(git status --porcelain | wc -l) uncommitted"
 export UV_CACHE_DIR=/scratch/negishi/basu56/.uv-cache UV_PYTHON_INSTALL_DIR=/scratch/negishi/basu56/.uv-python
 $HOME/.local/bin/uv run --locked --extra fe pytest tests -m "not slow" -q -p no:cacheprovider 2>&1 | grep -v Warn | tail -30
+echo "--- f1_truth_checks (descriptive)"
+$HOME/.local/bin/uv run --locked --extra fe python scripts/inverse/f1_truth_checks.py 2>&1 | grep -v Warn
 echo "--- system python test_laws"
 /usr/bin/python3 --version
 /usr/bin/python3 -m unittest tests.test_laws 2>&1 | tail -4

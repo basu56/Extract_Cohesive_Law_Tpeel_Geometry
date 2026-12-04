@@ -9,7 +9,7 @@ Data: the ABAQUS truth record from data/abaqus_truth (truth_store, F1.0), D29 bi
 Model: tslid.fe production (D24) on the truth's own deck (same mesh; finer-mesh truth = F1.5), adaptive schedule per
 evaluation, S5a direct sensitivities for theta = (ln Gc, alpha); sigc fixed at the grid value; K0 = deck value
 (assumed input, A4).  LM: gauss_newton.levenberg_marquardt (D37: E2 by backtracking, 30 accepted / 60 evaluations,
-xtol 1e-6, ftol 1e-8), phi_max = 1 (D38/D41), search box ln Gc in [ln 0.1, ln 0.8], alpha in [-5, 10] (B5),
+xtol 1e-6, ftol 1e-8), phi_max = 1 (D38/D41), search box ln Gc in [ln 0.1, ln 0.8] (B5), alpha in [-10, 20] (F1 only, D39),
 step cap 0.5 / 3.0 (as I1a).  Laws with phi_e >= 1 are never run (the evaluation is rejected before the solver).
 Chains: "up" = the grid values >= sigc_true in ascending order (the truth point first), "down" = the values <
 sigc_true in descending order; both start from the truth law (ln Gc_true, alpha_true).
@@ -31,6 +31,9 @@ GRID = {40.0: [10, 15, 20, 25, 30, 34, 37, 40, 43, 47, 52, 58, 65, 72, 80],
         21.0: [10, 12.5, 15, 17, 19, 21, 23, 25.5, 29, 34, 40, 48, 57, 68, 80]}
 TRUTHS = ("sw_s40", "as_s21_am3", "sw_s21", "as_s40_a7")
 MAX_STEP = (0.5, 3.0)
+# alpha search box for F1 only (user decision 2026-12-04, D39; B5 at merge): the family width must not be set by
+# a conventional bound.  D37's [-5, 10] stays unchanged everywhere else.  Members still on a bound: box-limited.
+ALPHA_BOX_F1 = (-10.0, 20.0)
 
 
 def chain(job, direction):
@@ -55,7 +58,8 @@ def setup(job, s_rel):
         raise RuntimeError("deck %s differs from the recorded truth deck" % deck)
     edges, y_data = observed(rec)["full"]
     F = Forward(deck, params=("ln_Gc", "alpha"))
-    b = Bounds(lo=np.array([math.log(0.1), -5.0]), hi=np.array([math.log(0.8), 10.0]), names=("ln_Gc", "alpha"),
+    b = Bounds(lo=np.array([math.log(0.1), ALPHA_BOX_F1[0]]), hi=np.array([math.log(0.8), ALPHA_BOX_F1[1]]),
+               names=("ln_Gc", "alpha"),
                lnK0=math.log(F.K0), e2="backtrack", fixed=dict(sigc=float(m["params"]["sigc"])), phi_max=PHI_MAX_F1)
     return dict(meta=m, rec=rec, deck=deck, deck_sha256=sha, edges=edges, y=y_data, F=F, bounds=b,
                 s=s_rel * rec["P_peak"], n=len(edges) - 1)
