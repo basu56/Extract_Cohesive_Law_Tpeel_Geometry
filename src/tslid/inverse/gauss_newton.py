@@ -10,8 +10,9 @@ Step:  (A^T A + mu D) dtheta = -A^T r,  D = diag(A^T A) (Marquardt scaling, so m
 the step is invariant to the scaling of each parameter).
 
 Feasible set = box bounds (``Bounds``; D37: the search box contains the D9 generation range and is limited
-only by forward-model validity) and D10 admissibility E2: phi_e = sigc^2 / (2 K0 Gc) <= 1/2, i.e.
-2 ln sigc - ln Gc <= ln K0 (E3 then holds).  K0 is the deck value, an assumed physical input (D32).
+only by forward-model validity) and D10 admissibility E2: phi_e = sigc^2 / (2 K0 Gc) <= phi_max, default
+phi_max = 1/2, i.e. 2 ln sigc - ln Gc <= ln K0 (E3 then holds).  ``Bounds.phi_max`` = 1 (the physical limit, a
+softening branch exists) is passed only by the F1 family study (D38, D41).  K0 is the deck value, an assumed physical input (D32).
 
 E2 handling, ``Bounds.e2``:
   * "backtrack" (default; D37, from I1b on): the start must be admissible (``admissible_start`` redraws
@@ -49,6 +50,7 @@ class Bounds:
     lnK0: float = float(np.log(8500.0))
     e2: str = "backtrack"
     fixed: dict = field(default_factory=dict)      # values of sigc/Gc not in names (e.g. I1d), physical units
+    phi_max: float = 0.5                           # E2 limit: 1/2 (D10 convention); only F1 passes 1 (D38, D41)
 
     def clip(self, theta):
         return np.clip(np.asarray(theta, float), self.lo, self.hi)
@@ -63,10 +65,11 @@ class Bounds:
     def admissible(self, theta):
         if "ln_sigc" not in self.names and "ln_Gc" not in self.names:
             return True
-        return self.phi_e(theta) <= 0.5
+        return self.phi_e(theta) <= self.phi_max
 
     def project(self, theta):
-        """Legacy (e2 = "project"): box clip, then move onto the E2 cap.  With e2 = "backtrack" only clips."""
+        """Legacy (e2 = "project"): box clip, then move onto the E2 cap phi_e = 1/2 (phi_max is not used by this
+        legacy path).  With e2 = "backtrack" only clips."""
         th = self.clip(theta)
         if self.e2 == "project" and "ln_sigc" in self.names and "ln_Gc" in self.names:
             i, j = self.names.index("ln_sigc"), self.names.index("ln_Gc")

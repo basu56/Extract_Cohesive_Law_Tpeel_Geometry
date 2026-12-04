@@ -74,10 +74,12 @@ class AlphaLaw(object):
         return dict(K=self.K, sigc=self.sigc, Gc=self.Gc, alpha=self.alpha, d0=self.d0,
                     df=self.df, g=self.g, phi_e=self.phi_e)
 
-    def check_energy_constraints(self):
-        """E2 and E3; raises ValueError on violation. (E1 is checked on representations.)"""
-        if self.phi_e > PHI_E_MAX + 1e-12:
-            raise ValueError('E2 violated: phi_e=%.3f > %.2f' % (self.phi_e, PHI_E_MAX))
+    def check_energy_constraints(self, phi_max=PHI_E_MAX):
+        """E2 and E3; raises ValueError on violation. (E1 is checked on representations.)
+        phi_max: E2 limit, default PHI_E_MAX = 1/2 (D10 convention).  Only the F1 family study passes
+        phi_max = 1, the physical limit (a softening branch exists; D38, D41)."""
+        if self.phi_e > phi_max + 1e-12:
+            raise ValueError('E2 violated: phi_e=%.3f > %.2f' % (self.phi_e, phi_max))
         if not (self.df > self.d0 > 0.0):
             raise ValueError('E3 violated: need df > d0 > 0')
 
