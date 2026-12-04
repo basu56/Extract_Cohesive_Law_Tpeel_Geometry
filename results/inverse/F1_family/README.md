@@ -96,4 +96,6 @@ F1.0; system-python test_laws 11 OK. Output `/scratch/negishi/basu56/tslid_runs/
 Not available: a single-element tslid.fe vs ABAQUS check at α = −10, 20 (Phase 0 single-element runs cover
 α ∈ [−3, 7]); not created, reported. D41 bit-identity evidence: F1.0 (forward 47069051_6, iterate 47085203).
 
-**Run.** Profile array: TBD (see session log for the SLURM ID).
+**Run.** Profile array SLURM 47098112 (tasks 0–7 = 4 truths × up/down chains, code e57b738), submitted
+2026-12-04 14:1x EST, 48 h limit; held by SLURM until after the next maintenance (sbatch: limit longer than the
+~41 h 56 min to maintenance). Results TBD.
