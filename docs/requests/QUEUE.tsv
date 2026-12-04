@@ -1,0 +1,4 @@
+id	kind	job	request	decision
+# Written only from the user's machine (Claude Web, on the user's approval). Agents never edit this file (D42).
+# kind: start = begin an approved job request; decision = resume a job after the user's decision; maint = maintenance request on main.
+# One line per action; ids are never reused.
