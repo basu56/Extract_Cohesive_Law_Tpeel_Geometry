@@ -38,7 +38,12 @@ def test_record_self_consistent(job):
     # re-extraction agrees with the stored u, P to the 8-digit text rounding
     assert np.max(np.abs(h["u_odb"] - h["u"])) <= 1e-7 * np.max(np.abs(h["u"]))
     assert np.max(np.abs(h["P_odb"] - h["P"])) <= 1e-7 * m["P_peak"]
-    assert np.allclose(h["dn_tip"], h["U2_top_tip"] - h["U2_bot_tip"], rtol=0, atol=1e-12)
+    # each column is printed independently with %.9g (relative rounding <= 5e-9 per value); dn/dt were formed
+    # exactly in float64 from the float32 node values before printing, so the printed difference agrees with the
+    # printed dn/dt to <= 5e-9 (|d| + |top| + |bot|) <= 1.5e-8 (|top| + |bot|).
+    for d, top, bot in (("dn_tip", "U2_top_tip", "U2_bot_tip"), ("dt_tip", "U1_top_tip", "U1_bot_tip")):
+        tol = 1.5e-8 * (np.abs(h[top]) + np.abs(h[bot])) + 1e-300
+        assert np.all(np.abs(h[d] - (h[top] - h[bot])) <= tol), d
     r = truth_store.record(job)
     assert r["P_peak"] == m["P_peak"] and r["delta_peak"] == m["delta_peak"]
     for k in ("sigc", "Gc", "alpha", "K0"):
