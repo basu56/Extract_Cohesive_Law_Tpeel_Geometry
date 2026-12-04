@@ -105,17 +105,17 @@ def parse_args(argv=None):
     a('--sig-hump', type=float, default=None, help='optional third layer (bridging law only): peak traction')
     a('--G-hump', type=float, default=None)
     a('--K-hump', type=float, default=None, help='third-layer stiffness; peaks at sig_hump/K_hump')
-    a('--viscosity', type=float, default=1e-3, help='cohesive viscous regularization, s')
+    a('--viscosity', type=float, default=1e-4, help='cohesive viscous regularization, s (D16 production)')
     # loading
     a('--bc-bottom', choices=['pin', 'clamp'], default='clamp',
       help='pin: RP U1=U2=0; clamp: RP encastre (same as pinning every node of the '
            'lower leg end face, since the coupling keeps that face rigid)')
     a('--bc-top', choices=['load', 'pin', 'clamp'], default='load',
       help='load: RP U2 prescribed only; pin: also U1=0; clamp: also U1=UR3=0')
-    a('--delta', type=float, default=5.0, help='prescribed U2 of the top RP, mm')
+    a('--delta', type=float, default=1.6, help='prescribed U2 of the top RP, mm (D16 production)')
     a('--rate', type=float, default=1.0, help='crosshead rate, mm/min (sets step time)')
     a('--nlgeom', choices=['YES', 'NO'], default='YES')
-    a('--n-inc', type=int, default=400, help='target increments (sets max increment)')
+    a('--n-inc', type=int, default=800, help='target increments (sets max increment) (D16 production)')
     a('--field-every', type=int, default=1, help='field output frequency for the bond, increments')
     a('--field-adh-every', type=int, default=10, help='field output frequency for adherend S, PEEQ')
     return p.parse_args(argv)
@@ -381,7 +381,8 @@ def write_inp(o, nodes, els, sets, rps, law, geo):
     with open(path, 'w') as f:
         f.write('\n'.join(L) + '\n')
     law_meta = dict((k, dict((kk, vv) for kk, vv in d.items() if kk != 'cards')) for k, d in law.items())
-    meta = dict(params=vars(o), law=law_meta, geometry=geo, step_time_s=T, git=git_rev())
+    settings = dict(viscosity=o.viscosity, n_inc=o.n_inc, delta=o.delta, h_coh=o.h_coh)  # D41: solver settings used
+    meta = dict(params=vars(o), law=law_meta, geometry=geo, step_time_s=T, git=git_rev(), settings=settings)
     with open(os.path.join(o.outdir, o.job + '.json'), 'w') as f:
         json.dump(meta, f, indent=2, sort_keys=True)
     return path, meta

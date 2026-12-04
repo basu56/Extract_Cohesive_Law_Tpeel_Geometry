@@ -591,3 +591,32 @@ Recovery: protected main, fast-forward merges, checkpoint/ verified/ failed/ tag
 kept, ASSUMPTIONS.md as the single register, reviewer reports kept verbatim.
 (D39 is reserved for F1 and is recorded at its merge.)
 Status: **agreed**.
+
+## 2026-12-03 — D41: Decisions on the assumptions register (R2 review)
+Decision (user, on Claude Web's recommendations):
+1. **Adherend material (A2).** ABAQUS truths: linear-elastic material with NLGEOM; tslid.fe:
+   Saint Venant–Kirchhoff. Equivalent to second order in strain at these strains (~1e-3); measured
+   difference ≤ 5e-5 (S3a, D23). The register states both. Not a physics change.
+2. **Same-mesh truth (C7).** Same-mesh ABAQUS truth is allowed for verification-type studies (I0,
+   the I1a bias check). Every identification result reported in the paper must also be checked
+   against a finer-mesh truth (CLAUDE.md rule 4): F1.5 repeats the family for `sw_s40` against the
+   I1c truth (h_coh 0.05). A change above the floor is a finding.
+3. **Mixed-mode rule (A7).** As implemented: QUADS onset with equal normal and shear strength and
+   stiffness; softening on the effective opening δ_m; the same G_c for every mode mix; no damage in
+   compression. Status: assumed, justified only if the notch tip is mode-I dominated; O1 Part A
+   measures δ_t/δ_n at the tip. If the mixity is not small, this becomes a new approval item.
+4. **φ_max for F1 (B3).** F1 may add an optional `phi_max` keyword (default ½, behaviour unchanged)
+   to the E2 check in `laws.py` and `inverse/gauss_newton.py`; only F1 passes 1 (D38); V1 requires
+   bit-identical behaviour for every existing caller.
+5. **Deck-builder defaults (C1).** The defaults of `build_tpeel_inp.py` become the D16 production
+   values (viscosity 1e-4, n_inc 800, Δ 1.6 mm); every deck records the settings used in its
+   metadata.
+6. **Specimen length (A3).** L = 76.2 mm stays the model value, pending the user's confirmation of
+   the specimen design; it only sets where the record ends (σ_c front at L − 15 mm).
+7. Source corrections of R2 accepted (A1, A3, A5, A6, B1–B5, C1–C4, M2). M1 (side-face opening ≈
+   mid-plane) recorded as assumed (D38). C6 (τ levels) recorded with F1 (D39); B5 with I1 (D37).
+8. **Deck equivalence rule (V1).** Two decks are equivalent if byte-identical after removing `**`
+   comment lines that record provenance (builder git hash, output directory). ABAQUS ignores `**`
+   lines. (Context, recorded by Claude Code: added after R3 step 3 V1(a) stopped; the stored `sw_s40` deck, built at
+   `3cd52f3`, differs from any rebuild only in its line-3 git-hash comment.)
+Status: **agreed** (item 6 pending the user's confirmation of L).
