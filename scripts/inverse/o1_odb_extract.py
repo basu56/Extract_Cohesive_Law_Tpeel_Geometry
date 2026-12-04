@@ -7,7 +7,7 @@ Units: mm, N, rad.  Dependency-free except odbAccess and numpy (abaqus python). 
     UR3 (RP1 history output, at the frame time),
     th_face (rotation of the loaded face from its two end slave nodes, rad; independent of UR3),
     jx, jy (displacement jump u_top - u_bot of the bond-face node pair at x = a0, global axes, mm),
-    e<k>_ip<i> (cohesive strain components of the first COH2D4 element (smallest x), integration point i,
+    e<k>_ip<i> (cohesive strain components (E, or LE under NLGEOM) of the first COH2D4 element (smallest x), integration point i,
                 component k as ABAQUS labels them; separations, constitutive thickness 1),
     s<k>_ip<i> (cohesive stress components, MPa)
 and <out.csv>.labels with the component labels and integration-point coordinates when available.
@@ -63,15 +63,27 @@ def main():
     if ur3 is None:
         raise SystemExit('no UR3 history at RP1')
     rows, labels = [], None
+    EV = None                                       # cohesive separation output: E, or LE under NLGEOM
+    for fr in step.frames:                          # component labels from the first frame that has it and S
+        keys = fr.fieldOutputs.keys()
+        ev = 'E' if 'E' in keys else ('LE' if 'LE' in keys else None)
+        if ev is not None and 'S' in keys:
+            EV = ev
+            se = fr.fieldOutputs[ev].getSubset(region=el0).values
+            labels = dict(E=list(fr.fieldOutputs[ev].componentLabels), S=list(fr.fieldOutputs['S'].componentLabels),
+                          ip=sorted(v.integrationPoint for v in se))
+            break
+    if labels is None:
+        raise SystemExit('no frame with cohesive E/LE and S')
+    r1 = [n.label for n in members(rp1.nodes)][0]
+    r2 = [n.label for n in members(rp2.nodes)][0]
+    n_coh = len(labels['ip']) * (len(labels['E']) + len(labels['S']))
     for fr in step.frames:
-        def u(nset_or_label, comp):
-            return None
         U = fr.fieldOutputs['U']
         RF = fr.fieldOutputs['RF']
+
         def nodal(field, lab):
             return field.getSubset(region=inst.getNodeFromLabel(lab)).values[0].data
-        r1 = [n.label for n in members(rp1.nodes)][0]
-        r2 = [n.label for n in members(rp2.nodes)][0]
         u1, u2 = nodal(U, r1), nodal(U, r2)
         ut, ub = nodal(U, nt), nodal(U, nb)
         ua, ub_ = nodal(U, la), nodal(U, lb)
@@ -80,15 +92,12 @@ def main():
         th = np.arctan2(dx[1], dx[0]) - np.arctan2(dx0[1], dx0[0])
         row = [fr.frameValue, u1[1] - u2[1], nodal(RF, r1)[1],
                float(np.interp(fr.frameValue, ur3[:, 0], ur3[:, 1])), th, ut[0] - ub[0], ut[1] - ub[1]]
-        sub_e = fr.fieldOutputs['E'].getSubset(region=el0).values
-        sub_s = fr.fieldOutputs['S'].getSubset(region=el0).values
-        if labels is None:
-            labels = dict(E=list(fr.fieldOutputs['E'].componentLabels), S=list(fr.fieldOutputs['S'].componentLabels),
-                          ip=[v.integrationPoint for v in sub_e])
-        for v in sorted(sub_e, key=lambda v: v.integrationPoint):
-            row += list(v.data)
-        for v in sorted(sub_s, key=lambda v: v.integrationPoint):
-            row += list(v.data)
+        if EV in fr.fieldOutputs.keys() and 'S' in fr.fieldOutputs.keys():
+            for var in (EV, 'S'):
+                for v in sorted(fr.fieldOutputs[var].getSubset(region=el0).values, key=lambda v: v.integrationPoint):
+                    row += list(v.data)
+        else:                                       # frame 0: no element output; kept as NaN, not dropped
+            row += [float('nan')] * n_coh
         rows.append(row)
     ne, ns = len(labels['E']), len(labels['S'])
     hdr = ['time', 'delta', 'P', 'UR3', 'th_face', 'jx', 'jy']
@@ -101,6 +110,7 @@ def main():
         for r in rows:
             fh.write(','.join('%.12g' % v for v in r) + '\n')
     with open(out + '.labels', 'w') as fh:
+        fh.write('strain variable %s\n' % EV)
         fh.write('E %s\nS %s\nip %s\nelement %d nodes %s\na0 pair top %d bot %d\nleg face nodes %d %d\n'
                  % (labels['E'], labels['S'], labels['ip'], e0, list(el0.connectivity), nt, nb, la, lb))
     odb.close()

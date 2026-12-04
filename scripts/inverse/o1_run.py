@@ -26,6 +26,7 @@ Writes, as the run goes (flushed every increment):
 """
 import argparse
 import csv
+import faulthandler
 import json
 import os
 import subprocess
@@ -52,6 +53,8 @@ ap.add_argument("deck")
 ap.add_argument("outdir")
 ap.add_argument("--levels", type=int, default=0)
 ap.add_argument("--no-q", action="store_true", help="do not store the full states")
+ap.add_argument("--watchdog", type=float, default=300.0,
+                help="dump all thread stacks to stderr if one increment takes longer than this (s); exit after 3x")
 a = ap.parse_args()
 job = os.path.basename(a.deck)[:-4]
 name = f"{job}_o1"
@@ -90,6 +93,29 @@ json.dump(meta, open(os.path.join(a.outdir, name + "_meta.json"), "w"), indent=1
 print(f"{job}: n_q {m.n_q} law {m.law_kind} {m.law_params} strips {DJ.n_el_strip} faces {meta['face_edges']} "
       f"setup {time.perf_counter() - t0:.1f} s", flush=True)
 
+# watchdog (job 47051122 hung in increment 758 with no CPU use): stacks after a.watchdog s, abort after 3x
+faulthandler.dump_traceback_later(a.watchdog, repeat=False)
+faulthandler_exit = [time.perf_counter()]
+
+
+def rearm():
+    faulthandler.cancel_dump_traceback_later()
+    faulthandler.dump_traceback_later(a.watchdog, repeat=False)
+
+
+import threading  # noqa: E402
+
+
+def _abort_if_stuck():
+    while True:
+        time.sleep(10)
+        if time.perf_counter() - faulthandler_exit[0] > 3 * a.watchdog:
+            faulthandler.dump_traceback(all_threads=True)
+            print(f"{job}: ABORT, no converged increment for {3 * a.watchdog:.0f} s", flush=True)
+            os._exit(3)
+
+
+threading.Thread(target=_abort_if_stuck, daemon=True).start()
 qfh = None if a.no_q else open(os.path.join(a.outdir, name + "_q.bin"), "wb")
 state = dict(fh=None, w=None, prev=None, work=0.0, n=0)
 last = m.coh.n_seg - 1
@@ -125,6 +151,8 @@ def rec(model, t, q, hist, h, r):
 
 
 def on_inc(row, log):
+    rearm()
+    faulthandler_exit[0] = time.perf_counter()
     row = dict(row)
     row.update(newton=log.iterations if log else 0, cutbacks=log.cutbacks if log else 0, wall=log.wall if log else 0.0)
     if state["w"] is None:
