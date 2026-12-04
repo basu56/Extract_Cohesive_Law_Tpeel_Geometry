@@ -19,6 +19,22 @@ calibration are **simulation-only** (G6). Measurable: P, θ1, δ*.
   page fault; not proven].
 - A2 (21 laws), A3 (ODB extraction), the physics review and the merge are not started.
 
+## Status (2026-12-04 09:37) — resumed under the dispatcher, WAITING ON SLURM
+
+- Resumed on the user's decision file `docs/requests/decisions/2026-12-04-04_o1_resume.md` (no DECISIONS entry,
+  as that file says). `main` merged into `o1` (no conflicts).
+- Filesystem check [D]: the S4a CSV read takes 0.035 s (was 7–9 s). Python startup is still slow: `import numpy,
+  scipy` on a compute node 6.4 s (probe job 47085057); `uv run` on the login node did not finish within 2 min.
+  Judged usable (no indefinite stall), so the runs were submitted; each has a time limit and o1_run.py's watchdog.
+- 47052031 / 47052032 (last night's reruns): TIMEOUT, never got past Python startup; no output.
+- The hung run's files (rows 1–757, 963 MB state) were moved to `$R/a1_hung_47051122/` (kept as the record).
+- Submitted: 47085090 (`sw_s40` rerun → `$R/a1`), 47085091 (21-law array → `$R/laws`), 47085092 (ODB extraction
+  array, new `scripts/inverse/o1_odb_extract.sh` → `$R/abq`). `WAITING.json` lists them.
+- Decision-file items still to do on resume: δ_t/δ_n at the tip reported explicitly (APPROVAL_REQUEST if not
+  small, D41 item 3); every J–δ* evaluation restricted to the D26/D29 window (the analysis already uses the
+  D26 'front' window; full-record values are reported separately); compare with F1's `data/abaqus_truth/` once
+  F1 merges (not yet).
+
 ## Resume instructions (next session, once scratch reads are normal again)
 
 ```bash
@@ -38,6 +54,8 @@ sbatch --account=tomar --partition=cpu --ntasks=1 --cpus-per-task=4 --mem=16G --
 uv run --locked --extra fe python scripts/inverse/o1_analyze.py $R results/inverse/O1_notch_J
 ```
 Then: review the gates below, physics-reviewer, checkpoint commit, stop for review (Part A stop point).
+**As of 2026-12-04 09:37 steps 1–3 are submitted (47085090/1/2); on resume: delete WAITING.json, check
+`sacct` and every slurm-*.out (report failures), then step 4.**
 Delete the hung run's 963 MB state file `$R/a1/sw_s40_o1_q.bin` or keep it as the record of the hang.
 
 ## Derivation (re-derived, as the request asks)
