@@ -81,7 +81,10 @@ class DomainJ:
         grads = []
         for name in self.names:
             q = strip_q(bulk.coords, *strips[name])
-            grads.append(np.asarray(bulk.op.grad(jnp.asarray(q)[:, None]))[:, :, 0, :])   # (e, q, 2)
+            g = np.asarray(bulk.op.grad(jnp.asarray(q)[:, None]))[:, :, 0, :]              # (e, q, 2)
+            qe = q[bulk.elems]
+            g[np.ptp(qe, axis=1) == 0.0] = 0.0          # constant q: exact zero (op.grad leaves ~1e-17)
+            grads.append(g)
         G = np.stack(grads)                                                              # (s, e, q, 2)
         sel = np.nonzero(np.abs(G).sum(axis=(0, 2, 3)) > 0)[0]
         self.elements = sel
