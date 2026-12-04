@@ -35,6 +35,20 @@ calibration are **simulation-only** (G6). Measurable: P, θ1, δ*.
   D26 'front' window; full-record values are reported separately); compare with F1's `data/abaqus_truth/` once
   F1 merges (not yet).
 
+## Status (2026-12-04 11:15) — runs complete, analysis job queued, WAITING ON SLURM 47088280
+
+- 47085057 (probe), 47085090 (sw_s40 rerun), 47085091_0–20 (21 laws), 47085092_0–20 (ODB extraction): all
+  COMPLETED, exit 0 [D, sacct]. Every tslid run log ends `failed=False`; 825–895 increments, 5–26 cutbacks
+  (largest: as_s40_am3 26, sw_s58 25), wall 380–1200 s. The 21 `*_abq.csv` exist; extraction logs show no errors.
+- The sw_s40 rerun no longer hangs (838 increments, past the old hang at increment 758) [D]; consistent with the
+  filesystem interpretation of the hang [I].
+- Filesystem: the S4a CSV read takes 0.23 s.
+- Step 4 (analysis) submitted as SLURM 47088280 (`o1_analyze.py`, output `$R/analyze-<id>.out`, results here;
+  `records/` created). Interactive Python on the login node was not available in this session.
+- Still open for A3: `o1_analyze.py` does not yet read `$R/abq/*_abq.csv` (the docstring mentions `--abq`, the
+  argparse does not). The θ1 / δ*(a0) / P sin θ1 comparison with ABAQUS still needs implementing.
+- Negishi maintenance today at 16:00 EST.
+
 ## Resume instructions (next session, once scratch reads are normal again)
 
 ```bash
