@@ -15,26 +15,31 @@ written to the repository. So:
 - Run **at most two sessions at a time**, each in its own git worktree and branch, with
   disjoint file ownership (below).
 
-## Jobs, dependencies and order
+## Jobs, dependencies and order (revised 2026-12-03, D38)
 
-| Job | Request file | Depends on | Touches (owns) | May run in parallel with |
+Strategy: `docs/IDENTIFICATION_STRATEGY.md`. The identification target is the admissible family of
+laws, not a point estimate.
+
+| Job | Request file | Depends on | Touches (owns) | Status / parallel with |
 |---|---|---|---|---|
-| R0 | `R0_D32_RECORD.md` | — | DECISIONS, CLAUDE.md, RESEARCH_PLAN §4a, I1_I2_INSTRUCTIONS (header note) | nothing: docs-only commit to `main`, done first |
-| I1a → I1b–d | `docs/inverse/I1_I2_INSTRUCTIONS.md` | R0 | `src/tslid/inverse/{data,forward,gauss_newton}.py`, `scripts/inverse/i1*`, `results/inverse/I1_parametric/` | I0 |
-| I0 | `I0_ENERGY_BALANCE_BASELINE.md` | R0 | new `src/tslid/analysis/energy_balance.py`, `scripts/inverse/i0_*`, `results/inverse/I0_energy_balance/`, new elastic decks under `results/inverse/I0_energy_balance/decks/` | I1a, I1b–d |
-| O1 | `O1_GAUGE_OPENING.md` | I1a reviewed | `src/tslid/fe/{observation,tpeel,tpeel_output}.py`, `src/tslid/build_tpeel_inp.py`, `src/tslid/extract_tpeel_odb.py`, new `src/tslid/inverse/observables.py` | I1b–d (does not edit `data.py`, `forward.py`, `gauss_newton.py`) |
-| N1 | `N1_NUISANCE.md` | I1a reviewed; O1 merged (gauge location is a nuisance) | new `src/tslid/inverse/nuisance.py`, parameter hook in `src/tslid/fe/sensitivity.py`, `scripts/inverse/n1_*`, `results/inverse/N1_nuisance/` | I1e build |
-| I1e | `I1E_ABAQUS_LOOP.md` | I1a final (stopping rule fixed); I1c fine-mesh truth exists | new `src/tslid/inverse/abaqus_forward.py`, `scripts/inverse/i1e_*`, `results/inverse/I1e_abaqus_loop/` | N1 (but the timed runs must not share nodes with other jobs) |
+| R0 | `R0_D32_RECORD.md` | — | docs | done (checkpoint/R0) |
+| I0 | `I0_ENERGY_BALANCE_BASELINE.md` | R0 | `analysis/energy_balance.py`, `results/inverse/I0_*` | done (D33) |
+| R1 | `R1_D38_STRATEGY.md` | — | docs only, on main | **next**, short session |
+| I1a | `docs/inverse/I1_I2_INSTRUCTIONS.md` + D37 | — | `inverse/{data,forward,gauss_newton}.py` | running; merge after rerun |
+| O1 (A) | `O1_NOTCH_TIP_J.md` Part A | R1 | new `analysis/notch_j.py`, `results/inverse/O1_notch_J/` | can start after R1, parallel with I1 |
+| F1 | `F1_ADMISSIBLE_FAMILY.md` | I1a merged | new `inverse/family.py`, `results/inverse/F1_family/` | after I1a; parallel with O1, N1 |
+| N1 | `N1_NUISANCE.md` | I1a merged | new `inverse/nuisance.py`, hook in `fe/sensitivity.py` | after I1a; supplies τ_input to F1 |
+| O1 (B) | `O1_NOTCH_TIP_J.md` Part B | F1 | as O1 | after F1 |
+| I1c | I1_I2_INSTRUCTIONS | I1a merged | `results/inverse/I1_parametric/` | with F1 |
+| I1d | I1_I2_INSTRUCTIONS, reframed by D38 | F1 | same | after F1 |
+| I1e | `I1E_ABAQUS_LOOP.md` | I1a final, I1c | new `inverse/abaqus_forward.py` | later |
+| I1b | — | — | — | **paused** (D38) |
+| I2 | to be rewritten after F1 (family in function space) | F1 | — | later |
+| X2 | not written (second geometry) | F1 result | — | candidate (c), decided after F1 |
+| `O1_GAUGE_OPENING.md` | superseded by D38 | — | — | do not execute |
 
-Suggested sequence:
-
-1. **Now:** R0 on `main` (session A at its next pause, or a short new session).
-   Then A continues I1a; **B** starts I0 on branch `i0-energy-balance`.
-2. **After the I1a review:** A continues I1b–d; **C** starts O1 on `o1-gauge-opening`.
-3. **After O1 merges:** **D** starts N1 on `n1-nuisance`; the I1e driver can be built and
-   tested on a coarse deck at the same time (session E, `i1e-abaqus-loop`).
-4. **After I1c:** I1e timed runs, with nothing else on those nodes.
-5. **After all of the above:** the repository restructure (plan §6), alone, on its own branch.
+Sequence: R1 → O1-A (now) ‖ I1a finishes → merge → F1 ‖ N1 ‖ I1c → O1-B, I1d → I1e, I2, X2 decision →
+repository restructure alone.
 
 ## Rules for parallel sessions
 
@@ -49,9 +54,8 @@ Suggested sequence:
    `docs/sessions/<date>_code_<job>.md` (unique names, no conflicts). At merge it copies the
    entry into `INVERSE_LOG.md`, appends its decision, updates STATUS, rebases on `main`, runs the
    test suite, and pushes.
-4. **Decision numbers are reserved now** to avoid collisions: D32 = R0; D33 = I0; D34 = O1;
-   D35 = N1; D36 = I1e. Session A keeps using its own numbering only if it reaches D37+ after
-   checking `main`.
+4. **Decision numbers are reserved** to avoid collisions: D32 = R0; D33 = I0; D34 = O1;
+   D35 = N1; D36 = I1e; D37 = I1a user decisions; D38 = R1 strategy; D39 = F1. New decisions take the next free number after checking `main`.
 5. **Cluster.** Each job uses its own scratch root (`/scratch/negishi/basu56/tslid_runs/<job>/`)
    and SLURM job-name prefix (`i0_`, `o1_`, …). Timing runs (I1e and any cost numbers) request
    exclusive nodes and record node type, cores and threads.

@@ -1,6 +1,8 @@
+> **SUPERSEDED by D38 (2026-12-03): replaced by `O1_NOTCH_TIP_J.md`. Do not execute.**
+
 # O1 — Gauge-point opening as an additional observable (D34)
 
-Written by Claude Web, 2026-12-03. Branch `o1-gauge-opening`. Start after the I1a review. Read
+Written by Claude Web, 2026-12-03; gauge default confirmed by the user the same day. Branch `o1-gauge-opening`. May start while I1 is still running: O1 does not use the optimizer and edits no file I1 owns. Read
 first: CLAUDE.md, STATUS, D29, D32, `docs/solver/ADJOINT.md`, the S5a/S5b entries of SOLVER_LOG,
 I2d in I1_I2_INSTRUCTIONS.md. Do not edit `src/tslid/inverse/{data,forward,gauss_newton}.py`
 (session A owns them); add new modules instead.
@@ -17,9 +19,10 @@ is not assumed. Report it either way.
 ## Definitions
 
 - **Gauge points.** One point on each arm, a distance x_g inboard of the load line (towards the
-  crack tip), at a height y_g measured from the crack plane. Both are model inputs. Proposed
-  default: x_g = 2.4 mm, y_g at the arm mid-thickness. **The user confirms the default before
-  production runs**; until then use the default and flag it.
+  crack tip), at a height y_g measured from the crack plane. Both are model inputs.
+  **Default, confirmed by the user (2026-12-03): x_g = 2.4 mm**, the user's choice for a DIC
+  virtual extensometer; a representative measurement location, not a value to be identified or
+  optimized. y_g = mid-thickness of each arm (placeholder; state it). N1 varies x_g by ±0.5 mm.
 - Snap each point to the nearest mesh node; report the actual coordinates.
 - **Observable.** The extensometer opening δ_g = |x_U − x_L| − |X_U − X_L| (change in distance
   between the two material points, as a DIC virtual extensometer measures it). Also record the
@@ -66,7 +69,11 @@ runs reported.
   (rigid-body motion gives zero δ_g) and for the binning.
 - `results/inverse/O1_gauge_opening/README.md` with the log entry, tables and one figure
   (CRB against r; FIGURE_DESIGN.md rules).
-- Session log. At merge: INVERSE_LOG entry, D34, STATUS. Tell session A that I2d can reuse
+- Session log. At merge: INVERSE_LOG entry, D34 (record the gauge default above as a user
+  decision), STATUS. Also append a dated correction under D33 (do not rewrite it) adding the
+  missing item 5: "Matched pairs: the request's [H] (same G0(l_inv) within the floor) is refuted;
+  the energy balance separates the pairs through u_peak and maps it to an effective length, not
+  to sigma_c or alpha." Tell session A that I2d can reuse
   `observables.py`.
 
 **Stop for review.**
