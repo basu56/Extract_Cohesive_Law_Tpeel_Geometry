@@ -10,7 +10,7 @@ peak traction (not on individual parameters). See `docs/IDENTIFICATION_STRATEGY.
 
 ## Pending approvals
 
-(none)
+- 2026-12-04 f1/F1.0: ratify or reject the test-tolerance change in 63133ea (PHYSICS_GATES §2) — `results/inverse/F1_family/APPROVAL_REQUEST.md` (branch f1)
 
 ## Where we are
 
