@@ -92,6 +92,8 @@ How they were applied:
   rejected trials ("max_iter"), and near-identical trials were evaluated again (e.g. `as_s40_a7`
   prepeak s1, k = 8–11, same θ to ~1e-5, J 482030). D37 (3) replaces both from I1b on and in the rerun.
 
+- **D37 (5)** (decision file `docs/requests/decisions/2026-12-04-01_i1_I1a_round3.md`, Option A): review round 3 authorized by the user (2026-12-04) as an exception to the two-round limit, for the round-2 fixes. Report: `reviews/I1a_round3.md`.
+
 ### D37 (4): J on a 3×3 grid at the stalled end point `as_s40_a7` prepeak s1 [D]
 
 Script `scripts/inverse/i1a_jscan.py` + `run_i1a_jscan.sh`. SLURM **47041338** (adaptive) and

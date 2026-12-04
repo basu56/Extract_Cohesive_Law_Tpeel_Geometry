@@ -46,3 +46,5 @@ A. The fixes are a withdrawn over-claim, a count and a mislabelled stop. A short
 independently before they reach `main`, and it is cheap.
 
 ## Decision (filled by the user, then recorded as D<n>)
+
+Option A. "D37 (5): review round 3 authorized by the user (2026-12-04) as an exception to the two-round limit, for the round-2 fixes." Decision file: `docs/requests/decisions/2026-12-04-01_i1_I1a_round3.md` (on main). Recorded as D37 (5).
