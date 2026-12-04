@@ -5,7 +5,11 @@ Branch `f1`. Start after I1a is merged (uses the D37 optimizer read-only). Read:
 D9, D10, D16, D29, D33, D37, D38, the I0 and I1a entries of INVERSE_LOG, PHYSICS_GATES.
 New code only: `src/tslid/inverse/family.py`, `src/tslid/inverse/truth_store.py`, `scripts/inverse/f1_*`,
 `results/inverse/F1_family/`; new folder `data/abaqus_truth/`; `docs/DATA_POLICY.md` (F1.0 only).
-Do not edit `data.py`, `forward.py`, `gauss_newton.py`; if a change is unavoidable, stop and report.
+Do not edit `data.py` or `forward.py`. **Permitted by D41:** add an optional keyword `phi_max` to the E2
+admissibility check in `src/tslid/laws.py` and in `src/tslid/inverse/gauss_newton.py`, default ½ so
+every existing caller behaves exactly as before (V1: tests unchanged, one production forward run and
+one I1a inversion iterate bit-identical); only F1 passes `phi_max = 1` (D38). Any other change to
+those files: stop and report.
 
 ## Question
 
@@ -96,6 +100,15 @@ Add one scalar at a time to F(τ) and report the shrunken ranges and metrics:
 - (d) Not in this request: a second geometry (X2). State what F1.1 suggests about it.
 
 Rank (a)–(c) by how much each shrinks the W-band and the peak-traction range at the realistic τ.
+
+### F1.5 Finer-mesh truth check (D41; after I1c exists)
+
+Identification results reported in the paper must hold against a finer-mesh truth (D41, CLAUDE.md
+rule 4). When I1c's ABAQUS truth of `sw_s40` at h_coh = 0.05 mm exists, add it to
+`data/abaqus_truth/` (F1.0 format) and repeat F1.1–F1.2 for it. Report the change of the family
+(σ_c, α, δ_f ranges and the W-band) against the same-mesh result at each τ. A change above the
+floor is a finding, reported, not adjusted. If I1c is not available when F1.1–F1.4 finish, merge
+F1.0–F1.4 and run F1.5 later as a separate checkpoint.
 
 ### F1.4 Checks
 

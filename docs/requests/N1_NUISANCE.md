@@ -41,7 +41,8 @@ parameters (∂R/∂η by AD of the element energy). This is the one permitted e
 ### N1b — Geometric nuisance (a0) by finite differences
 
 a0 changes the mesh, so it is not differentiated.
-1. Build decks at a0 ± 1 mm.
+1. Build decks at a0 ± 1 mm with the production settings (D16; after D41 the builder defaults equal
+   them; verify in each deck's metadata that viscosity 1e-4, n_inc 800, Δ 1.6 were used).
 2. Forward runs at the truth law give FD columns ∂ȳ/∂η; use them in the same bias and Schur
    formulas. Check the FD step with a second step size.
 
