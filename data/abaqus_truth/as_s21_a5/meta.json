@@ -1,0 +1,137 @@
+{
+ "job": "as_s21_a5",
+ "sweep": "phase1b_alpha_sweep",
+ "rundir": "/scratch/negishi/basu56/tslid_runs/phase1b_alpha_sweep",
+ "law": {
+  "TIP": {
+   "G": 0.4,
+   "K": 8500.0,
+   "alpha": 5.0,
+   "d0": 0.0024705882352941176,
+   "df": 0.09465908771930161,
+   "phi_e": 0.06485294117647059,
+   "representation": {
+    "energy": 0.4,
+    "energy_rel_err": 0.0,
+    "softening": "exponential"
+   },
+   "sig": 21.0
+  }
+ },
+ "params": {
+  "E_al": 70000.0,
+  "G_br": 0.8,
+  "G_hump": null,
+  "G_tip": 0.4,
+  "Gc": 0.4,
+  "H": 6.324,
+  "K0": 8500.0,
+  "K_br": null,
+  "K_hump": null,
+  "L": 76.2,
+  "W": 15.0,
+  "a0": 18.0,
+  "alpha": 5.0,
+  "bc_bottom": "clamp",
+  "bc_top": "load",
+  "delta": 1.6,
+  "eltype": "CPE4I",
+  "field_adh_every": 10,
+  "field_every": 1,
+  "groove": 1.5,
+  "h_coh": 0.1,
+  "h_far": 0.5,
+  "h_leg": 0.5,
+  "h_y0": 0.1,
+  "job": "as_s21_a5",
+  "law": "alpha",
+  "leg_h": 15.4,
+  "n_inc": 800,
+  "n_tab": 1000,
+  "nlgeom": "YES",
+  "no_plastic": true,
+  "nu_al": 0.33,
+  "ny": 20,
+  "outdir": ".",
+  "rate": 1.0,
+  "sig_br": 10.0,
+  "sig_hump": null,
+  "sig_tip": 60.0,
+  "sigc": 21.0,
+  "softening": "auto",
+  "t": 0.4,
+  "taper": 2.3,
+  "viscosity": 0.0001,
+  "x_notch": 17.0
+ },
+ "geometry": {
+  "bond_ligament": 58.2,
+  "load_line_x": 3.162,
+  "n_bond": 582,
+  "n_elems": 26628,
+  "n_leg": 31,
+  "n_nodes": 27414,
+  "n_x": 632,
+  "x_groove_end": 14.7,
+  "y_face": 0.2,
+  "y_top": 6.524
+ },
+ "step_time_s": 96.0,
+ "builder": {
+  "script": "src/tslid/build_tpeel_inp.py",
+  "commit": "229c96f",
+  "options": "params (all builder options as recorded in the deck JSON)",
+  "deck_sha256": "e90e1ef1bb030729a64b6dfd06703b5906255c5c05165fbd0c6595888ff774e8",
+  "deck_header": "T-peel as_s21_a5 | law=alpha | H=6.324 t=0.4 a0=18 L=76.2 W=15 | bc clamp/load"
+ },
+ "abaqus_version": "Abaqus/Standard 2026",
+ "slurm_job": [
+  "45840508"
+ ],
+ "odb": "/scratch/negishi/basu56/tslid_runs/phase1b_alpha_sweep/as_s21_a5.odb",
+ "odb_sha256": "3384521b453518ab60de86bcf9120ad96e4b62d7895173cf1292677e09232d9e",
+ "d_end": 1.2143563,
+ "P_peak": 471.82297,
+ "delta_peak": 0.22235624,
+ "d_end_definition": "compare_ld.load: first frame at which the sigma_c front (opening = d0, from the bond-face opening profile <job>_profiles.npz) passes L - 15 mm (D26 window)",
+ "extraction": {
+  "time_u_P": {
+   "script": "src/tslid/extract_tpeel_odb.py",
+   "run_in": "sweep job 45840508 (repo 229c96f)",
+   "file": "as_s21_a5_response.csv",
+   "file_sha256": "d0298f58fbd3467937400d3c74ba8746a3e78a29690f8ce8fc9ad198ad0f31b3",
+   "format": "%.8g"
+  },
+  "other_columns": {
+   "script": "scripts/inverse/f1_extract_truth_odb.py",
+   "script_sha256": "50c40547caa7758ea9a89198ab1ecf886c50f3c0a0e33547669eb6fa972904d7",
+   "commit": "083249b",
+   "format": "%.9g (float32 as stored in the ODB)",
+   "ur3_source": "history Node PART-1-1.2000001",
+   "history_time_match": {
+    "hist_ALLSE_time_match": true,
+    "hist_ALLDMD_time_match": true,
+    "hist_ALLVD_time_match": true,
+    "hist_ALLCD_time_match": true,
+    "hist_ALLWK_time_match": true,
+    "ur3_time_match": true
+   }
+  },
+  "export": {
+   "script": "scripts/inverse/f1_export_truth.py",
+   "commit": "083249b"
+  }
+ },
+ "notch_tip": {
+  "x_tip": 18.0,
+  "node_top": 1030,
+  "node_bot": 1001030,
+  "definition": "dn_tip = U2_top - U2_bot, dt_tip = U1_top - U1_bot of the bond-face node pair at x = a0 (global components)"
+ },
+ "checks": {
+  "time_max_abs_diff": 5.000000129484761e-07,
+  "u_max_abs_diff_rel": 3.125000008763479e-08,
+  "P_max_abs_diff_rel": 1.0597195054364632e-08
+ },
+ "rows": 820
+}
