@@ -84,3 +84,16 @@ every frame (8-digit text rounding; far below the D16 floor 4e-4 P_peak).
 
 **V3.** No physics hypothesis (data handling only). The reviewer checks that the stored records give the
 same binned data the I1a Jacobians used and that no record was altered.
+
+## F1.1 — profile of the family
+
+**V1 [D] (SLURM 47097606, code 151ca4d + `run_f1_members.sh`, 2026-12-04).** Full not-slow suite: **322 passed**,
+7 deselected (272 before + 50 new in `tests/inverse/test_f1_alpha_range.py`: 5 tests × 10 cases, σ_c ∈ {10, 80} MPa
+× α ∈ {−10, 20} × admissible G_c). At the F1 box ends the law satisfies E1 (exact G_c, Gauss–Legendre of the
+traction), E2 at φ_max = 1, E3; laws_jax = tslid.laws; jacfwd derivatives finite. `f1_truth_checks` unchanged from
+F1.0; system-python test_laws 11 OK. Output `/scratch/negishi/basu56/tslid_runs/f1/tests/f1_tests-47097606.out`.
+(The session log expected 297; the count of new cases was misstated there — 5 × 10 = 50.)
+Not available: a single-element tslid.fe vs ABAQUS check at α = −10, 20 (Phase 0 single-element runs cover
+α ∈ [−3, 7]); not created, reported. D41 bit-identity evidence: F1.0 (forward 47069051_6, iterate 47085203).
+
+**Run.** Profile array: TBD (see session log for the SLURM ID).
