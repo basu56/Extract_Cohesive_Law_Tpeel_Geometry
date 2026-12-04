@@ -41,11 +41,20 @@ laws, not a point estimate.
 Sequence: R1 → O1-A (now) ‖ I1a finishes → merge → F1 ‖ N1 ‖ I1c → O1-B, I1d → I1e, I2, X2 decision →
 repository restructure alone.
 
+## Two kinds of request (D43)
+
+- **Maintenance requests (R-series, e.g. `R5_D43_MAINTENANCE.md`)** change infrastructure and
+  records only (no physics, no production runs). They run directly on `main` in the main clone, not
+  through `/run-task`. Queue kind `maint` (`docs/DISPATCH.md`).
+- **Job requests** (I0, O1, F1, N1, …) run through `/run-task <request>` in the job's own worktree
+  `../tslid-<job>` on branch `<job>`, under the D40 governance. Queue kinds `start` (first launch)
+  and `decision` (resume after the user's decision on an approval request).
+
 ## Rules for parallel sessions
 
 1. **Worktrees.** Start every job with `tools/sync/negishi_start.sh <job> <request>`, which pulls
    main and creates or reuses `../tslid-<job>` on branch `<job>`. Never two sessions in one
-   directory; never work in the main clone.
+   directory; never run a job in the main clone (only maintenance requests run there).
 2. **Ownership.** A session edits only the files its row lists. If it needs to change a file it
    does not own (for example `forward.py`), it stops and reports instead of editing.
 3. **Shared files are written once, at merge.** `docs/STATUS.md`, `docs/INVERSE_LOG.md`,
@@ -61,7 +70,7 @@ repository restructure alone.
    exclusive nodes and record node type, cores and threads.
 6. **Stops.** Every job ends at a "stop for review". The user pushes, Claude Web reads the
    branch or `main`, and the next step is agreed before the session continues.
-8. **Governance.** docs/GOVERNANCE.md (D40) overrides anything here that conflicts with it.
+7. **Governance.** docs/GOVERNANCE.md (D40) overrides anything here that conflicts with it.
 
 ## Synchronization (GitHub is the source of truth)
 

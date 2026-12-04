@@ -1,6 +1,12 @@
 # Project status (handoff page)
 
-_Last updated: 2026-12-04 (I1a merged, see the last update section) by Claude Code. Overwrite this page each session._
+_Last updated: 2026-12-04 (R5/D43 maintenance; before that I1a merged, see the last update section) by Claude Code. Overwrite this page each session._
+
+**R5 (D43), 2026-12-04:** dispatcher lock fixed and tested; Phase-0 scripts pass their original
+settings; WORKFLOW request kinds; D33 item 5; D43. **Open: step 2 (physics-reviewer /tmp
+recomputation) was refused headless — `.claude/settings.json` must be edited in an interactive
+session** (details in D43 and `docs/sessions/2026-12-04_code_R5.md`). Until then reviewers cannot
+write /tmp scripts and must avoid `$(…)` in Bash commands.
 
 ## Direction (D38)
 
