@@ -620,3 +620,15 @@ Decision (user, on Claude Web's recommendations):
    lines. (Context, recorded by Claude Code: added after R3 step 3 V1(a) stopped; the stored `sw_s40` deck, built at
    `3cd52f3`, differs from any rebuild only in its line-3 git-hash comment.)
 Status: **agreed** (item 6 pending the user's confirmation of L).
+
+## 2026-12-04 — D42: Automated dispatch
+D42: Automated dispatch. Requests, queue entries and decision files are written from the user's
+machine only and pushed automatically; dispatcher.sh on Negishi starts and resumes headless agents
+from the queue and from WAITING.json; headless permissions in .claude/settings.json (allow list,
+destructive actions denied); governance D40 unchanged.
+Where it runs (user, 2026-12-04, during R4): the dispatcher and its agents run in tmux on login02;
+this is the only supported mode. scrontab is not used, although it is available on Negishi: when a
+scrontab job ends SLURM kills every process it started (the agents included); the dispatcher's agent
+PIDs are host-bound; agents need network access from a compute node. After a cluster outage: log in
+to login02, `tmux new -s dispatch`, `tools/sync/dispatcher.sh`. Details: `docs/DISPATCH.md`.
+Status: agreed.

@@ -64,6 +64,9 @@ A request runs only from `docs/requests/`. After a merge the agent may draft the
 rewrites it into `docs/requests/`. Within one approved request, sub-steps proceed without approval
 as long as V1–V3 pass.
 
+Execution is dispatched from `docs/requests/QUEUE.tsv` (D42). Only the user's machine writes the queue
+and decision files; agents never do.
+
 ## 7. GitHub and recovery
 
 - `main`: protected (no force-push, no deletion); fast-forward merges only; always passes CI.

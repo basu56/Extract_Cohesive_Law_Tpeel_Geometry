@@ -14,6 +14,8 @@ scientific authority. You automate implementation and computation; you never dec
   docs/ASSUMPTIONS.md, docs/IDENTIFICATION_STRATEGY.md, docs/requests/WORKFLOW.md, and $ARGUMENTS
   with everything it says to read.
 - If a pending approval for this job exists and is unanswered in DECISIONS, stop: report it.
+- If started by the dispatcher with a decision file, read it from origin/main, record the
+  decision exactly as it says, then continue. (D42)
 - Dependencies in WORKFLOW must be met. Work only in the job's worktree and branch
   (`tools/sync/negishi_start.sh`), never in the main clone.
 
@@ -32,7 +34,9 @@ Commit (`<job>: plan`) and push the branch.
 3. **Run.** Heavy work via `sbatch` with the job's prefix and scratch root. Infrastructure failures
    (node failure, preemption, timeout with a resumable state) may be resubmitted unchanged, max 2 per
    job array. Never resubmit with changed physics, settings or data. Long waits: write resume notes,
-   commit, push, stop with "WAITING ON SLURM <ids>".
+   commit, push, stop with "WAITING ON SLURM <ids>". (D42) Also write
+   `results/<…>/<job>/WAITING.json` = `{"job": "<job>", "request": "<path>", "slurm": [<ids>]}`,
+   commit, push, stop. On resuming, delete WAITING.json in the first commit.
 4. **V2 Numerical.** Differences stated against the D16 floor; one deterministic rerun (det_env) of
    one representative case, bitwise or within a stated tolerance; new derivatives against central FD.
    Failure → debug numerics within the request's open settings (Class A, reason stated), max 3
@@ -69,4 +73,5 @@ the branch; never merge it.
 ## 6. Never
 Proceed past a STOP; start another request; execute a proposed request; merge with an open FLAG or a
 pending approval; force-push or rewrite history; edit another job's files; change ASSUMPTIONS.md,
-PHYSICS_GATES.md, GOVERNANCE.md or a request file without the user's recorded decision.
+PHYSICS_GATES.md, GOVERNANCE.md or a request file without the user's recorded decision; edit
+QUEUE.tsv or decisions/ (D42).
