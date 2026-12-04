@@ -105,6 +105,11 @@ def test_e2_backtracking_never_projects_and_stopping_rules():
     res = levenberg_marquardt(ev, y2, 1e-3, np.array([0.5, 0.5, 0.0]), b)
     assert all(b.admissible(c) for c in calls)
     assert 2 * res.theta[0] - res.theta[1] <= 2.5 + 1e-12
+    # review round 2: shortening along the step does not find an E2-active optimum; such a stop is labelled
+    # E2-blocked and not converged (unless the budget ends first)
+    assert any(e.get("e2_halvings", 0) for e in res.log[1:])
+    assert not res.converged, res.reason
+    assert res.reason.startswith("E2-blocked") or res.reason in ("max_eval", "max_accepted", "mu > 1e12"), res.reason
     # limits: max_accepted and max_eval are honoured
     res = levenberg_marquardt(ev, y_data, 1e-3, np.array([0.0, 0.0, 0.0]), b, max_accepted=2)
     assert res.iterations <= 2 and res.reason in ("max_accepted",) or res.converged

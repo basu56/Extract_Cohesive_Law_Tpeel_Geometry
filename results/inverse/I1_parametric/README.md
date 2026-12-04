@@ -48,7 +48,7 @@ How they were applied:
 
 - **Box (1).** The bias gate below is evaluated with the search box σ_c ∈ [10, 60] MPa, G_c ∈ [0.1, 0.8]
   N/mm, α ∈ [−5, 10]. It acted on the I1a results [D]: 396 of 1182 iterates have G_c > 0.4; LHS starts
-  s4, s6, s7 begin at G_c 0.551, 0.740, 0.447; 6 of the 8 best θ̂ have G_c > 0.4 (by 1e-6 – 7e-4
+  s4, s6, s7 begin at G_c 0.551, 0.740, 0.447; 7 of the 8 best θ̂ have G_c > 0.4 (by 1.4e-6 – 7.1e-4
   relative). The σ_c lower bound is a constant 10 MPa (not D12's G_c-dependent bound), consistent with
   the rule. (An earlier draft said the box "did not act on any result"; that was wrong.)
 - **E2 in I1a (2).** The I1a array used projection (`e2="project"`, now legacy): an inadmissible point
@@ -76,7 +76,14 @@ How they were applied:
   a trial that leaves E2 is shortened by halving along the step; an inadmissible start is refused.
   Stopping: 30 accepted steps, 60 evaluations, xtol after an accepted step (a small step after a
   rejection is reported as "damping-limited", not converged), ftol, μ > 1e12; a trial within 1e-6
-  (relative) of any evaluated θ is not evaluated and counts as rejected. Tests:
+  (relative) of any evaluated θ is not evaluated and counts as rejected.
+  **Correction after review round 2** (code fix in this job, Class A, no run affected): the rerun code
+  (5683bac) reported an xtol or ftol stop as "converged" also when the small step had been produced by
+  E2 backtracking. Shortening along the step is not a stationarity test on the cap: on the synthetic
+  test problem with an E2-active optimum it stopped as "xtol converged" at a cap point with a large
+  tangential gradient (reviewer). Such stops are now labelled "E2-blocked … not converged". None of
+  the 16 reruns or I1a is affected (0 halvings in the reruns; I1a used projection). How to find an
+  optimum that lies on the E2 cap (I1b noisy fits, I1d) is not solved by this and is open. Tests:
   `test_e2_backtracking_never_projects_and_stopping_rules`. Redrawn starts: s1 → σ_c 13.45, G_c 0.145,
   α −2.82 (φ_e 0.073); s3 → σ_c 58.33, G_c 0.421, α −2.86 (φ_e 0.476).
 - **Trust-region cap** |Δθ| ≤ (0.5, 0.5, 3.0) per step with direction kept, and an active set on box
@@ -108,17 +115,24 @@ Script `scripts/inverse/i1a_jscan.py` + `run_i1a_jscan.sh`. SLURM **47041338** (
   | −h | 474776.0 | 475463.0 | 476776.8 | 474776.0 | 475463.0 | 476776.8 |
   | 0 (c) | 474527.4 | 474534.2 | 474541.1 | 474527.4 | 474534.2 | 474541.1 |
 
-- **Answer: the non-smoothness does not disappear with the fixed schedule.** Residual of a full
+- **Answer: the non-smoothness does not disappear with the replayed schedule** — with the limitation
+  below: the replay could only be compared with a genuinely different schedule at 2 of the 9 points. Residual of a full
   quadratic fit to the 9 values: 0.23 of the J range (adaptive) vs 0.33 (replay). Second differences
   along α in the row Δln σ_c = −h: 627 with both schedules (rows −2h replay and 0: 1.4 and 0.015). Along
   ln σ_c at α+2h: 475034 → 476777 → 474541 with both schedules (non-monotone; d2 = −3978). The cause
   is therefore **not** labelled [D] (D37 (4)).
-- What the scan does show [D]: at 7 of 9 points the binned response is the same with both schedules to
-  ≤ 3e-10 N, so there the output does not depend on the increment sequence at all. At points 0 and 1
-  (Δln σ_c = −2h, α+0/α+h) it does: the adaptive runs differ from the replays by up to 0.75 / 0.88 N
-  in the last 4 / 13 bins, J by 1068 / 321. The replay removed that part of the scatter in row −2h.
-  The non-smooth values all come from isolated load dips of ≈ 0.3–2 N (load ≈ 350–390 N) in the last
-  ~10 bins of the window (bins 55–64 of 65). At this law the load is already falling there
+- What the scan shows [D]: at 7 of 9 points the binned response is the same with both schedules to
+  ≤ 3e-10 N. [I] Most plausibly both modes took the same increments inside the window there (the
+  off-centre replays cut back 23–68 times, which inserts increments of their own). This is **not**
+  evidence that the output is independent of the increment sequence: D16 gives a non-zero increment
+  dependence, and the per-point increment times and cutback locations were not saved (only totals).
+  So at those 7 points, including points 3 and 5 that carry the non-smoothness (bins 60–61 deviate by
+  +0.96 / −1.7 N from point 4 under replay), it is not shown that a different schedule was actually
+  run inside the window. At points 0 and 1 (Δln σ_c = −2h, α+0/α+h) the two modes do differ: by up to
+  0.75 / 0.88 N in the last 4 / 13 bins (from bin 52 at point 1), J by 1068 / 321. The replay removed
+  that part of the scatter in row −2h.
+  The non-smooth values come from isolated load dips of ≈ 0.3–2 N (load ≈ 350–390 N) in the last
+  ~13 bins of the window (bins 52–64 of 65). At this law the load is already falling there
   (388 → 353 N), so these bins are past the law's own peak. In row −h the dips at bins 60–61 change by up
   to 2 N between α+0 and α+2h, identically under both schedules.
 - [H, not tested] Discrete events in the softening response of this near-limit law (φ_e ≈ ½, α = −5:
@@ -182,7 +196,10 @@ Both starts were redrawn (raw LHS points inadmissible): s1 → φ_e 0.073, s3 �
 **Review: round 1 FLAG** (physics-reviewer: D9 bound change without approval; E2 by projection;
 "not minima" / "optimizer property" claims not supported; README errors, now corrected below). The
 user decided the open items on 2026-12-03 (D37, Settings above); D37 (2) rerun and D37 (4) J-scan done
-(below). Round 2: see the end of this entry.
+(below). **Round 2 FLAG** (`reviews/I1a_round2.md`): (1) over-claimed J-scan statement, (2) "6 of 8" →
+7 of 8, (3) E2-backtracking stops mislabelled as converged in `gauss_newton.py`. All three fixed in
+this README and the code; not re-reviewed (two-round limit) → STOP, `APPROVAL_REQUEST.md`. Round 1:
+`reviews/I1a_round1.md`.
 
 **Built.** (earlier session, commits ee6577d…2b241d6) `src/tslid/inverse/data.py` (ABAQUS record,
 D29 bins, noise), `forward.py` (tslid.fe production solve + S5a direct sensitivities, own adaptive
@@ -223,7 +240,7 @@ magnitude, and below the binned solver mismatch at the truth (2.5–4.9e-5 P_pea
   Relative error |meas − pred|/|pred|: ln σ_c ≤ 0.042 (`sw_s40` full), ln G_c ≤ 0.058 (`as_s40_a7`
   prepeak), α ≤ 0.174 (`as_s40_a7` prepeak, meas +0.265 vs pred +0.226); all others ≤ 0.04. Gate
   20 %. No case needed the 1e-4 absolute clause. (`i1a_bias.csv`, `i1a_bias.png`)
-  Evaluated with the D37 search box (G_c ∈ [0.1, 0.8]); 6 of the 8 best θ̂ have G_c slightly above
+  Evaluated with the D37 search box (G_c ∈ [0.1, 0.8]); 7 of the 8 best θ̂ have G_c slightly above
   the D9 generation range, which D37 allows.
 - **Multi-start (request I1a.3)** [D] (`i1a_starts.csv`, `i1a.png`):
 
@@ -254,7 +271,8 @@ magnitude, and below the binned solver mismatch at the truth (2.5–4.9e-5 P_pea
     by ~2000 on 4.75e5; cutbacks vary 28–44 at near-identical θ (about 7 at the best minimum). So J is
     **non-smooth at these corner points** (φ_e = ½ and α = −5 together). The adaptive-schedule
     hypothesis was tested by the D37 (4) J-scan: the non-smoothness persists with a replayed schedule
-    (above), so its cause is not established. The xtol stops there are damping artefacts, not
+    (above; at 7 of 9 points the replay may have run the same increments as the adaptive run inside the
+    window, so the test is weak there), and its cause is not established. The xtol stops there are damping artefacts, not
     stationarity. Listed under Unexpected results.
   - The 19 "not converged" starts used the 30-evaluation budget. 17 of them have RMS residual
     2e-3 – 0.39 P_peak. Most were still descending at the last accepted step (relative decrease up to
@@ -301,7 +319,13 @@ magnitude, and below the binned solver mismatch at the truth (2.5–4.9e-5 P_pea
   physical difference.
 - **G6** [D]: only the binned P(δ) enters the misfit. ℓ_cz in `i1a_energy.csv` is simulation-only
   information.
-- **Tests** [D]: `tests/inverse` 3/3 pass (incl. the D37 backtracking/stopping test); CI set (`tests/test_laws.py tests/fe -m "not slow"`):
+- **Deterministic rerun (V2, D40)** [D]: J-scan point 6 (SLURM 47041338, det_env, 1 thread, code
+  2c7d84a with the D37 optimizer and the schedule-replay change in `forward.py`) is the I1a end point of
+  `as_s40_a7` prepeak s1 (array 45977028, code 34918d7). J = 474527.41446325695 in both, bitwise, with
+  the same 928 increments and 40 cutbacks. So the forward model is unchanged by the D37 code and the
+  det_env evaluation is reproducible. The D37 rerun (multi-thread, no det_env) reproduces all eight
+  I1a θ̂ to max |Δθ| ≤ 6.5e-6 (not bitwise).
+- **Tests** [D] (SLURM 47057193, code with the round-2 fix): `tests/test_laws.py tests/fe tests/inverse -m "not slow"` 177 passed, 7 deselected (865 s). Earlier, I1a code: CI set (`tests/test_laws.py tests/fe -m "not slow"`):
   174 passed, 7 deselected (login node, 870 s).
 
 ### Runtime [D]
@@ -361,8 +385,10 @@ magnitude, and below the binned solver mismatch at the truth (2.5–4.9e-5 P_pea
 1. In I1a, starts s1 and s3 fail in every case (s1 heavily projected at the start; E2 cap and α = −5
    bound active together). With the D37 handling, the redrawn s1/s3 converge in all 16 runs. At the three bound-stalled points J is non-smooth (gain
    ratios −27 … −4900 for tiny steps, J scatter ~2000 at near-identical θ, cutbacks 28–44). D37 (4)
-   J-scan: **the non-smoothness persists with a replayed (fixed) schedule**, so the adaptive schedule
-   is not its (sole) cause. It sits in isolated load dips in the last ~10 bins of the pre-peak window,
+   J-scan: **the non-smoothness persists with a replayed schedule**. Whether the adaptive schedule
+   contributes is not settled: inside the window the replay demonstrably differed from the adaptive run
+   at only 2 of 9 points, and where the increments and cutbacks fell was not recorded. The dips sit in
+   the last ~13 bins of the pre-peak window,
    past this law's own peak. Cause not established [H: discrete softening events of this most brittle
    admissible law; global snap-back not excluded].
 2. `as_s40_a7` pre-peak: the identified law differs post-peak from the truth by up to 5.7e-4 P_peak;
