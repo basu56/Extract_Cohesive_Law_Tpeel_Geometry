@@ -1,12 +1,16 @@
 # Project status (handoff page)
 
-_Last updated: 2026-12-03 (I0, see the last update section) by Claude Code. Overwrite this page each session._
+_Last updated: 2026-12-04 (I1a merged, see the last update section) by Claude Code. Overwrite this page each session._
 
 ## Direction (D38)
 
 Identification target is the admissible family of laws and its width, judged on W(δ)/G_c and
 peak traction (not on individual parameters). See `docs/IDENTIFICATION_STRATEGY.md` and the revised
 `docs/requests/WORKFLOW.md`. I1b paused; O1 redirected to the notch-tip J–δ* route; F1 next.
+
+## Pending approvals
+
+(none)
 
 ## Where we are
 
@@ -256,3 +260,18 @@ Results: `results/inverse/I0_energy_balance/README.md`; log `docs/INVERSE_LOG.md
 - Open: TSLID_ARCHIVE unset (outputs in MANIFEST.tsv only); mechanism of the 0.21 % spread; method
   ratio for a ≥ 54 mm; E6 steady range by the broken tip (D27).
 - Next: user's scientific review of I0 (stop point). Do not start another request without the user.
+
+## Update — Claude Code, 2026-12-04 (I1a, D37; merged)
+Results: `results/inverse/I1_parametric/README.md`; log `docs/INVERSE_LOG.md` (I1a); decision D37 (items 1–5).
+- [D] Noise-free cross-solver inversion (ABAQUS data, tslid.fe model) recovers (σ_c, G_c, α):
+  |Δ ln σ_c| ≤ 3e-4, |Δ ln G_c| ≤ 1.3e-5 (full) / 7.1e-4 (pre-peak), |Δα| ≤ 0.013 except 0.27 for
+  `as_s40_a7` pre-peak (α practically unidentifiable there: CRB sd 17 at s = 1e-3 P_peak).
+- [D] Bias gate PASS 24/24 (linear solver-mismatch bias predicted within 17 % worst, ≤ 6 % otherwise).
+  G2/G3/G4 PASS. Bias reaches one CRB sd at s ≈ 1e-4 P_peak (`sw_s40` full).
+- [D] D37 rerun: 16/16 redrawn s1/s3 starts reach the best minimum (E2 backtracking not triggered).
+  J-scan: non-smooth J at `as_s40_a7` prepeak s1 persists with a replayed schedule; cause not established.
+- Review: rounds 1–2 FLAG (fixed), round 3 PASS (authorized by the user, D37 (5)). Tag checkpoint/i1a-20261204.
+- Tests at merge [D]: SLURM 47061543, `pytest tests -m "not slow"` 188 passed, 7 deselected; system-python test_laws 11 OK.
+- Open (carry to F1): (1) an optimum on the E2 cap is not reachable by backtracking along the step
+  (now labelled E2-blocked, not converged); (2) cause of the non-smooth J near φ_e = ½, α = −5.
+- Next: user's scientific review of I1a (stop point). I1b paused (D38); I1c, I1d not started.

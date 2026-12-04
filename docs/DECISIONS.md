@@ -578,3 +578,76 @@ Decision (user, on Claude Web's proposal): `docs/IDENTIFICATION_STRATEGY.md`.
   reframed (is a wrong-shape fit inside or outside the family?); I2 to be rewritten after F1;
   X2 (second geometry) decided after F1. `O1_GAUGE_OPENING.md` is superseded.
 Status: **agreed**.
+
+## 2026-12-03 — D40: Governance of automated research development
+Decision (user): `docs/GOVERNANCE.md`. Implementation and computation are automated; all scientific
+decisions stay with the user. Class A autonomous / Class B approval (new or changed assumptions,
+physics or formulation, observables or statistics, tolerances or data handling, objectives,
+unexpected physical results, unestablished interpretations, limits). Three verification levels per
+sub-step: V1 software, V2 numerical, V3 physics; V1/V2 failures are debugged within limits, V3
+failures stop. Approval requests via docs/templates/APPROVAL_REQUEST.md and STATUS "Pending
+approvals". Agents may draft next requests into docs/requests/proposed/ but never execute them.
+Recovery: protected main, fast-forward merges, checkpoint/ verified/ failed/ tags, failed branches
+kept, ASSUMPTIONS.md as the single register, reviewer reports kept verbatim.
+(D39 is reserved for F1 and is recorded at its merge.)
+Status: **agreed**.
+
+## 2026-12-03 — D41: Decisions on the assumptions register (R2 review)
+Decision (user, on Claude Web's recommendations):
+1. **Adherend material (A2).** ABAQUS truths: linear-elastic material with NLGEOM; tslid.fe:
+   Saint Venant–Kirchhoff. Equivalent to second order in strain at these strains (~1e-3); measured
+   difference ≤ 5e-5 (S3a, D23). The register states both. Not a physics change.
+2. **Same-mesh truth (C7).** Same-mesh ABAQUS truth is allowed for verification-type studies (I0,
+   the I1a bias check). Every identification result reported in the paper must also be checked
+   against a finer-mesh truth (CLAUDE.md rule 4): F1.5 repeats the family for `sw_s40` against the
+   I1c truth (h_coh 0.05). A change above the floor is a finding.
+3. **Mixed-mode rule (A7).** As implemented: QUADS onset with equal normal and shear strength and
+   stiffness; softening on the effective opening δ_m; the same G_c for every mode mix; no damage in
+   compression. Status: assumed, justified only if the notch tip is mode-I dominated; O1 Part A
+   measures δ_t/δ_n at the tip. If the mixity is not small, this becomes a new approval item.
+4. **φ_max for F1 (B3).** F1 may add an optional `phi_max` keyword (default ½, behaviour unchanged)
+   to the E2 check in `laws.py` and `inverse/gauss_newton.py`; only F1 passes 1 (D38); V1 requires
+   bit-identical behaviour for every existing caller.
+5. **Deck-builder defaults (C1).** The defaults of `build_tpeel_inp.py` become the D16 production
+   values (viscosity 1e-4, n_inc 800, Δ 1.6 mm); every deck records the settings used in its
+   metadata.
+6. **Specimen length (A3).** L = 76.2 mm stays the model value, pending the user's confirmation of
+   the specimen design; it only sets where the record ends (σ_c front at L − 15 mm).
+7. Source corrections of R2 accepted (A1, A3, A5, A6, B1–B5, C1–C4, M2). M1 (side-face opening ≈
+   mid-plane) recorded as assumed (D38). C6 (τ levels) recorded with F1 (D39); B5 with I1 (D37).
+8. **Deck equivalence rule (V1).** Two decks are equivalent if byte-identical after removing `**`
+   comment lines that record provenance (builder git hash, output directory). ABAQUS ignores `**`
+   lines. (Context, recorded by Claude Code: added after R3 step 3 V1(a) stopped; the stored `sw_s40` deck, built at
+   `3cd52f3`, differs from any rebuild only in its line-3 git-hash comment.)
+Status: **agreed** (item 6 pending the user's confirmation of L).
+
+## 2026-12-04 — D42: Automated dispatch
+D42: Automated dispatch. Requests, queue entries and decision files are written from the user's
+machine only and pushed automatically; dispatcher.sh on Negishi starts and resumes headless agents
+from the queue and from WAITING.json; headless permissions in .claude/settings.json (allow list,
+destructive actions denied); governance D40 unchanged.
+Where it runs (user, 2026-12-04, during R4): the dispatcher and its agents run in tmux on login02;
+this is the only supported mode. scrontab is not used, although it is available on Negishi: when a
+scrontab job ends SLURM kills every process it started (the agents included); the dispatcher's agent
+PIDs are host-bound; agents need network access from a compute node. After a cluster outage: log in
+to login02, `tmux new -s dispatch`, `tools/sync/dispatcher.sh`. Details: `docs/DISPATCH.md`.
+Status: agreed.
+
+## 2026-12-03 — D37: I1a user decisions (on the I1a review; item 5 added 2026-12-04)
+Decision (user, on the round-1 physics review of I1a; quoted in `results/inverse/I1_parametric/README.md` Settings):
+1. **Bounds.** The optimizer search box is not the D9 generation range. Rule: search box ⊇ generation
+   range, limited only by forward-model validity. σ_c ∈ [10, 60] MPa, G_c ∈ [0.1, 0.8] N/mm,
+   α ∈ [−5, 10]. No rerun; the bias gate is evaluated with this box.
+2. **E2.** Projection is retired from I1b onward. Starts are drawn from the admissible set (redraw any
+   with φ_e > ½); steps that leave the admissible set are shortened along the step (backtracking), not
+   projected. I1a best estimates stand (E2 inactive at all eight θ̂; φ_e stated). Starts s1 and s3 are
+   rerun for all 8 case × window combinations with the new handling.
+3. **Stopping.** At most 30 accepted steps and 60 forward evaluations; a trial within 1e-6 (relative)
+   of an already evaluated θ is not evaluated.
+4. **Non-smooth J.** One targeted check at `as_s40_a7` prepeak s1: J on a 3×3 grid in (ln σ_c, α),
+   step 1e-3, adaptive and replayed schedule (det_env); the cause is labelled [D] only if the
+   non-smoothness disappears with the fixed schedule. (Outcome: it persists; cause not labelled.)
+5. Review round 3 authorized by the user (2026-12-04) as an exception to the two-round limit, for the
+   round-2 fixes (decision file `docs/requests/decisions/2026-12-04-01_i1_I1a_round3.md`; round 3 PASS,
+   `results/inverse/I1_parametric/reviews/I1a_round3.md`).
+Status: **agreed**.

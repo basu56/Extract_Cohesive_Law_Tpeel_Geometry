@@ -3,8 +3,13 @@
 Written by Claude Web, 2026-12-03. Strategy: `docs/IDENTIFICATION_STRATEGY.md` (D38) — read it first.
 Branch `f1`. Start after I1a is merged (uses the D37 optimizer read-only). Read: CLAUDE.md, STATUS,
 D9, D10, D16, D29, D33, D37, D38, the I0 and I1a entries of INVERSE_LOG, PHYSICS_GATES.
-New code only: `src/tslid/inverse/family.py`, `scripts/inverse/f1_*`, `results/inverse/F1_family/`.
-Do not edit `data.py`, `forward.py`, `gauss_newton.py`; if a change is unavoidable, stop and report.
+New code only: `src/tslid/inverse/family.py`, `src/tslid/inverse/truth_store.py`, `scripts/inverse/f1_*`,
+`results/inverse/F1_family/`; new folder `data/abaqus_truth/`; `docs/DATA_POLICY.md` (F1.0 only).
+Do not edit `data.py` or `forward.py`. **Permitted by D41:** add an optional keyword `phi_max` to the E2
+admissibility check in `src/tslid/laws.py` and in `src/tslid/inverse/gauss_newton.py`, default ½ so
+every existing caller behaves exactly as before (V1: tests unchanged, one production forward run and
+one I1a inversion iterate bit-identical); only F1 passes `phi_max = 1` (D38). Any other change to
+those files: stop and report.
 
 ## Question
 
@@ -32,6 +37,39 @@ This is not a point estimate and not a statistical study. The output is a set of
   used to widen or narrow the family without saying so.
 
 ## Steps
+
+### F1.0 Preserve the ABAQUS truth records in the repository (user decision, 2026-12-03)
+
+The truth records are the data of every inversion (I1, F1, N1, O1) and of I0, and they come from a
+different solver. Today they exist only on Negishi scratch, which RCAC purges. Depot is not used
+(user decision); the records go to GitHub instead.
+
+1. Export every production ABAQUS truth (the 23 records of `phase1a_sigc_sweep` and
+   `phase1b_alpha_sweep`, plus any other truth the inverse studies read) to `data/abaqus_truth/<job>/`:
+   - `history.csv`: one row per increment — time, u (RP1 U2), P (RP1 RF2), RP1 U1 and UR3, ALLSE,
+     ALLDMD, ALLVD, ALLCD, ALLWK, and the normal and tangential opening of the cohesive element at the
+     notch tip a0 (needed by O1). Full precision as stored in the ODB extraction; no smoothing, no
+     binning.
+   - `meta.json`: law parameters (σ_c, G_c, α, K), deck generator commit and options, ABAQUS version,
+     SLURM job ID, run directory, d_end (D26 window), P_peak, δ_peak, the sha256 of the ODB, and the
+     extraction script and commit.
+   - Size check: the whole folder must stay within DATA_POLICY (≤ 5 MB per file, ≤ 50 MB in total).
+     Report the size. If it does not fit, stop and report; do not drop columns silently.
+2. `src/tslid/inverse/truth_store.py`: a loader returning the same dict as `data.abaqus_record`.
+   Test: for every record, loader output = `abaqus_record` from scratch, bitwise for u and P, and the
+   D29 binned vector identical.
+3. F1 reads its data through `truth_store`, never from scratch. (I1, I0 and O1 keep their own
+   loaders; switching them is a later clean-up, not part of F1.)
+4. `data/abaqus_truth/README.md`: provenance, column definitions and units (mm–N–MPa), and how to
+   regenerate a record (deck builder command, ABAQUS job, extractor).
+5. `docs/DATA_POLICY.md`: storage tier 2 becomes optional. "Depot (`$TSLID_ARCHIVE`) is optional
+   (user decision 2026-12-03). Inputs that results depend on and that are not cheaply regenerable
+   (the ABAQUS truth records) are committed to `data/`; large outputs stay on scratch, are listed in
+   MANIFEST.tsv and are regenerated from committed code and decks if lost; anything the paper needs
+   that is too large for git goes to Zenodo at publication."
+6. Commit as its own checkpoint (`f1/F1.0: ABAQUS truth records in data/abaqus_truth; truth_store;
+   DATA_POLICY Depot optional`) before F1.1, with the physics-reviewer checking that the stored
+   records reproduce the I1a truth Jacobian inputs (same binned data) and that no record was altered.
 
 ### F1.1 Profile of the family
 
@@ -63,6 +101,15 @@ Add one scalar at a time to F(τ) and report the shrunken ranges and metrics:
 
 Rank (a)–(c) by how much each shrinks the W-band and the peak-traction range at the realistic τ.
 
+### F1.5 Finer-mesh truth check (D41; after I1c exists)
+
+Identification results reported in the paper must hold against a finer-mesh truth (D41, CLAUDE.md
+rule 4). When I1c's ABAQUS truth of `sw_s40` at h_coh = 0.05 mm exists, add it to
+`data/abaqus_truth/` (F1.0 format) and repeat F1.1–F1.2 for it. Report the change of the family
+(σ_c, α, δ_f ranges and the W-band) against the same-mesh result at each τ. A change above the
+floor is a finding, reported, not adjusted. If I1c is not available when F1.1–F1.4 finish, merge
+F1.0–F1.4 and run F1.5 later as a separate checkpoint.
+
 ### F1.4 Checks
 
 - G3/G4: one forward energy check (E4–E6) at the two ends of F(1e-3) for each truth.
@@ -79,6 +126,7 @@ Rank (a)–(c) by how much each shrinks the W-band and the peak-traction range a
   truth, lines = admissible members, one panel per τ shown, at most 3 panels), plus the W(δ)/G_c band.
 - Cost estimate before submission (≈ 15 points × 3–5 evaluations × ~0.45 h × 4 truths ≈ 80–140
   core-hours); stop and report if it exceeds 250.
-- Session log. At merge: INVERSE_LOG, D39, STATUS, tag checkpoint/f1-<date>.
+- Session log. At merge: INVERSE_LOG, D39 (include the F1.0 data decision: truth records in git,
+  Depot optional), STATUS, tag checkpoint/f1-<date>.
 
 **Stop for review.**

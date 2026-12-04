@@ -1,3 +1,5 @@
+Decision classes, V1/V2/V3 verification and the approval protocol: docs/GOVERNANCE.md (D40). The gates below are the V3 check.
+
 # Physics gates — checked before any result is accepted, committed as a finding, or built on
 
 Every session applies these gates to every new implementation, run and interpretation.

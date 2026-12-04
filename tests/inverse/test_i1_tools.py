@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 import tslid.fe  # noqa: F401
-from tslid.inverse.gauss_newton import Bounds, default_bounds, latin_hypercube, levenberg_marquardt
+from tslid.inverse.gauss_newton import Bounds, admissible_start, default_bounds, latin_hypercube, levenberg_marquardt
 
 X = np.linspace(0.0, 1.0, 60)
 
@@ -39,18 +39,18 @@ def test_lm_recovers_truth_and_projects():
         return y, J, dict(ok=True)
 
     for th0 in latin_hypercube(6, b, seed=1):
-        res = levenberg_marquardt(ev, y_data, 1e-3, th0, b, max_iter=60)
+        res = levenberg_marquardt(ev, y_data, 1e-3, th0, b, max_eval=120)
         assert res.converged, res.reason
         assert np.abs(res.theta - truth).max() < 1e-6, (th0, res.theta)
     # optimum on a bound: the truth's alpha lies beyond the box -> converge onto the bound
     b2 = Bounds(lo=np.array([-2.0, -2.0, -5.0]), hi=np.array([3.0, 3.0, 1.0]), lnK0=10.0)
-    res = levenberg_marquardt(ev, y_data, 1e-3, np.array([0.0, 0.0, -4.0]), b2, max_iter=60)
+    res = levenberg_marquardt(ev, y_data, 1e-3, np.array([0.0, 0.0, -4.0]), b2, max_eval=120)
     assert res.converged and abs(res.theta[2] - 1.0) < 1e-12, (res.theta, res.reason)
     # step cap: same answers, every evaluated step within the cap, no point evaluated twice
     cap = np.array([0.5, 0.5, 3.0])
     for th0 in latin_hypercube(6, b, seed=1):
         calls.clear()
-        res = levenberg_marquardt(ev, y_data, 1e-3, th0, b, max_iter=60, max_step=cap)
+        res = levenberg_marquardt(ev, y_data, 1e-3, th0, b, max_eval=120, max_step=cap)
         assert res.converged and np.abs(res.theta - truth).max() < 1e-6, (th0, res.theta, res.reason)
         base = [np.asarray(res.log[0]["theta"])]
         for e in res.log[1:]:
@@ -59,11 +59,62 @@ def test_lm_recovers_truth_and_projects():
                 base.append(np.asarray(e["theta"]))
         pts = np.array(calls)
         assert len(np.unique(pts, axis=0)) == len(pts)
-    # E2 projection: ln sigc <= (ln K0 + ln Gc)/2
-    bb = default_bounds()
+    # legacy E2 projection (I1a): ln sigc <= (ln K0 + ln Gc)/2
+    bb = default_bounds(e2="project")
     th = bb.project([np.log(60.0), np.log(0.1), 0.0])
     assert th[0] <= 0.5 * (bb.lnK0 + th[1]) + 1e-12
     assert np.all(th >= bb.lo - 1e-12) and np.all(th <= bb.hi + 1e-12)
+
+
+def test_e2_backtracking_never_projects_and_stopping_rules():
+    """D37: admissible starts (redraw), E2 steps shortened along the step, every evaluated point admissible;
+    max 30 accepted steps / 60 evaluations; no trial within 1e-6 of an evaluated point is run twice."""
+    b = Bounds(lo=np.array([-2.0, -2.0, -5.0]), hi=np.array([3.0, 3.0, 10.0]), lnK0=2.5)   # E2: 2a - b <= 2.5
+    assert b.e2 == "backtrack"
+    truth = np.array([1.0, 0.5, 2.0])                    # 2a - b = 1.5: admissible, constraint inactive
+    y_data, _ = _model(truth)
+    calls = []
+
+    def ev(th):
+        calls.append(np.array(th, float))
+        y, J = _model(th)
+        return y, J, dict(ok=True)
+
+    n_redrawn = 0
+    for k, th0 in enumerate(latin_hypercube(8, b, seed=3)):
+        st, nr = admissible_start(th0, b, seed=[3, k])
+        n_redrawn += nr > 0
+        assert b.admissible(st)
+        if nr == 0:
+            assert np.array_equal(st, b.clip(th0))       # admissible LHS points are kept unchanged
+        calls.clear()
+        res = levenberg_marquardt(ev, y_data, 1e-3, st, b, max_step=np.array([0.5, 0.5, 3.0]))
+        assert all(b.admissible(c) for c in calls)       # nothing inadmissible was ever evaluated
+        assert res.converged and np.abs(res.theta - truth).max() < 1e-6, (st, res.theta, res.reason)
+        assert res.iterations <= 30 and res.evaluations <= 60
+        P = np.array(calls)
+        for i in range(1, len(P)):                        # no near-duplicate evaluations
+            d = np.max(np.abs(P[:i] - P[i]) / np.maximum(1.0, np.abs(P[i])), axis=1)
+            assert d.min() >= 1e-6
+    assert n_redrawn > 0                                  # the test exercises the redraw
+    with pytest.raises(ValueError):                       # an inadmissible start is refused, not projected
+        levenberg_marquardt(ev, y_data, 1e-3, np.array([3.0, -2.0, 0.0]), b)
+    # E2 active at the optimum: data from an inadmissible truth -> converge onto the cap from inside
+    y2, _ = _model(np.array([2.0, 0.5, 2.0]))            # 2a - b = 3.5 > 2.5
+    calls.clear()
+    res = levenberg_marquardt(ev, y2, 1e-3, np.array([0.5, 0.5, 0.0]), b)
+    assert all(b.admissible(c) for c in calls)
+    assert 2 * res.theta[0] - res.theta[1] <= 2.5 + 1e-12
+    # review round 2: shortening along the step does not find an E2-active optimum; such a stop is labelled
+    # E2-blocked and not converged (unless the budget ends first)
+    assert any(e.get("e2_halvings", 0) for e in res.log[1:])
+    assert not res.converged, res.reason
+    assert res.reason.startswith("E2-blocked") or res.reason in ("max_eval", "max_accepted", "mu > 1e12"), res.reason
+    # limits: max_accepted and max_eval are honoured
+    res = levenberg_marquardt(ev, y_data, 1e-3, np.array([0.0, 0.0, 0.0]), b, max_accepted=2)
+    assert res.iterations <= 2 and res.reason in ("max_accepted",) or res.converged
+    res = levenberg_marquardt(ev, y_data, 1e-3, np.array([0.0, 0.0, 0.0]), b, max_eval=3)
+    assert res.evaluations <= 3
 
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")

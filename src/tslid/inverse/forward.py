@@ -68,7 +68,9 @@ class Forward:
         return AlphaLawParams(float(np.exp(v["ln_K0"])), float(np.exp(v["ln_sigc"])), float(np.exp(v["ln_Gc"])),
                               float(v["alpha"]))
 
-    def evaluate(self, theta, edges_by_window, sens=True):
+    def evaluate(self, theta, edges_by_window, sens=True, schedule=None):
+        """schedule: increment end times to replay (det_env diagnostics only); None = own adaptive schedule
+        (the inversion setting, D31).  The result carries the converged times in "time"."""
         t0 = time.perf_counter()
         lw = self.law(theta)
         self.S.set_theta(lw)
@@ -77,9 +79,9 @@ class Forward:
             self.ds.reset(lw, subset_basis(alpha_log_basis(lw), self.cols))
         res = run(self.S, self.st["T"], self.st["dt0"], self.st["dtmin"], self.st["dtmax"], self.opt,
                   record=lambda mm, t, q, hist, h, r: (float(q[m.out["rp1_u2"]] - q[m.out["rp2_u2"]]),
-                                                       float(r[m.out["rp1_u2"]])),
+                                                       float(r[m.out["rp1_u2"]]), float(t)),
                   newton=newton_energy, on_converged=self.ds.step if sens else None,
-                  max_increments=self.max_increments)
+                  max_increments=self.max_increments, schedule=schedule)
         self.n_eval += 1
         out = dict(theta=np.asarray(theta, float).tolist(), law=dict(K0=lw.K0, sigc=lw.sigc, Gc=lw.Gc, alpha=lw.alpha),
                    ok=not res.failed, message=res.message, increments=len(res.records) - 1, cutbacks=res.cutbacks,
@@ -89,6 +91,7 @@ class Forward:
                                all(d[-1] >= e[-1] for e in edges_by_window.values())):
             return out                                       # failed (cutback limit): no observations
         P = np.array([x[1] for x in res.records])
+        out["time"] = np.array([x[2] for x in res.records])
         S = np.vstack([np.zeros((1, len(self.cols))), self.ds.as_arrays()["P"]]) if sens else None
         out.update(delta=d, P=P, S=S, obs={})
         for w, e in edges_by_window.items():

@@ -1,0 +1,9 @@
+id	kind	job	request	decision
+# Written only from the user's machine (Claude Web, on the user's approval). Agents never edit this file (D42).
+# kind: start = begin an approved job request; decision = resume a job after the user's decision; maint = maintenance request on main.
+# One line per action; ids are never reused.
+2026-12-04-01	decision	i1	docs/inverse/I1_I2_INSTRUCTIONS.md	docs/requests/decisions/2026-12-04-01_i1_I1a_round3.md
+2026-12-04-02	start	f1	docs/requests/F1_ADMISSIBLE_FAMILY.md	-
+2026-12-04-03	decision	f1	docs/requests/F1_ADMISSIBLE_FAMILY.md	docs/requests/decisions/2026-12-04-03_f1_F1.0.md
+2026-12-04-04	decision	o1	docs/requests/O1_NOTCH_TIP_J.md	docs/requests/decisions/2026-12-04-04_o1_resume.md
+2026-12-04-05	maint	-	docs/requests/R5_D43_MAINTENANCE.md	-

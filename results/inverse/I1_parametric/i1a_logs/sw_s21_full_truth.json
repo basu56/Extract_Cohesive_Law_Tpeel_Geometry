@@ -1,0 +1,34 @@
+{
+ "tag": "sw_s21_full_truth",
+ "deck": "/scratch/negishi/basu56/tslid_runs/phase1a_sigc_sweep/sw_s21.inp",
+ "ref": "/scratch/negishi/basu56/tslid_runs/phase1a_sigc_sweep/sw_s21",
+ "window": "full",
+ "params": [
+  "ln_sigc",
+  "ln_Gc",
+  "alpha"
+ ],
+ "fix": "",
+ "truth": {
+  "sigc": 21.0,
+  "Gc": 0.4,
+  "alpha": 0.0
+ },
+ "P_peak": 514.71332,
+ "delta_peak": 0.21835625,
+ "d_end": 1.2223562,
+ "s_rel": 0.001,
+ "noise_s_rel": 0.0,
+ "noise_seed": null,
+ "lhs_seed": 20261116,
+ "setup": 29.141762209997978,
+ "host": "a001.negishi.rcac.purdue.edu",
+ "theta_true": [
+  3.044522437723423,
+  -0.9162907281976843,
+  0.0
+ ],
+ "wall": 1192.4032925359788,
+ "increments": 834,
+ "ok": true
+}

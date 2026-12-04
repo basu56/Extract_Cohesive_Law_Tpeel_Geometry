@@ -61,6 +61,7 @@ repository restructure alone.
    exclusive nodes and record node type, cores and threads.
 6. **Stops.** Every job ends at a "stop for review". The user pushes, Claude Web reads the
    branch or `main`, and the next step is agreed before the session continues.
+8. **Governance.** docs/GOVERNANCE.md (D40) overrides anything here that conflicts with it.
 
 ## Synchronization (GitHub is the source of truth)
 
