@@ -188,7 +188,7 @@ def levenberg_marquardt(evaluate, y_data, s, theta0, bounds, mu0=1e-3, max_accep
             if halvings > 0:                                      # the E2 cap, not stationarity, made the step small
                 reason = ("E2-blocked (step shortened by %d halvings to relative %.2e; not converged)"
                           % (halvings, rel))
-            elif nu == 2.0:                                       # right after an accepted step                                         # right after an accepted step
+            elif nu == 2.0:                                       # right after an accepted step
                 reason, converged = "xtol (relative step %.2e)" % rel, True
             else:
                 reason = "damping-limited (relative step %.2e after a rejection)" % rel
