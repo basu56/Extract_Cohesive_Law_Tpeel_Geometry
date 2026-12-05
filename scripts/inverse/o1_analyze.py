@@ -35,6 +35,7 @@ LAWS = ["sw_s21", "sw_s25", "sw_s30", "sw_s35", "sw_s40", "sw_s45", "sw_s50", "s
 FIG_LAWS = [("as_s21_am3", r"$\sigma_c$ 21, $\alpha$ −3", "#1f5fa8", "-"),
             ("sw_s40", r"$\sigma_c$ 40, $\alpha$ 0", "black", "--"),
             ("as_s40_a7", r"$\sigma_c$ 40, $\alpha$ 7", "#c0392b", ":")]
+LABEL_XY = {"as_s21_am3": (28.5, 0.66), "sw_s40": (0.8, 0.97), "as_s40_a7": (33.5, 0.95)}   # data coords (µm, J/G_c)
 S4A = "/scratch/negishi/basu56/tslid_runs/solver_S4a"
 
 
@@ -238,10 +239,8 @@ def figure(curves, path):
         keep = np.array(keep)
         ax.plot(1e3 * dm[keep], c["Jb"][keep] / Gc, ls="none", marker="o", ms=4.2, mfc="white", mec=col, mew=0.8, zorder=3)
         ax.plot(1e3 * dm[keep], c["Jm"][keep] / Gc, ls="none", marker="x", ms=3.6, mec=col, mew=0.7, zorder=2)
-        j = np.argmin(np.abs(dd - 0.55 * c["df"]))
         lab2 = lab + "\n" + r"$\delta_0$ %.1f, $\delta_c=\delta_f$ %.0f µm" % (1e3 * c["d0"], 1e3 * c["df"])
-        ax.annotate(lab2, (1e3 * dd[j], work_density(dd[j], K0, sigc, Gc, alpha) / Gc), xytext=(6, -18),
-                    textcoords="offset points", color=col, fontsize=7.5)
+        ax.text(*LABEL_XY[job], lab2, color=col, fontsize=7.5, va="top")
         ax.axvline(1e3 * c["df"], color=col, ls=ls, lw=0.6, alpha=0.6, zorder=0)
     ax.plot([], [], ls="-", color="0.3", lw=1.4, label=r"law: $\Phi(\delta^*)=\int_0^{\delta^*}\sigma\,d\delta$ (known law)")
     ax.plot([], [], ls="none", marker="o", mfc="white", mec="0.3", label=r"$J$ from the boundary (EDI; simulation-only)")

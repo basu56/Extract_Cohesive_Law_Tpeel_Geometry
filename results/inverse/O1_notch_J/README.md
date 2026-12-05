@@ -1,8 +1,126 @@
-# O1 Part A — notch-tip J–δ* (D34) — IN PROGRESS (waiting on SLURM / scratch filesystem)
+# O1 Part A — notch-tip J–δ* (D34) — results after decision 2026-12-04-06 (A + C), 2026-12-05
 
-Request `docs/requests/O1_NOTCH_TIP_J.md`; plan `PLAN.md`. Units mm–N–MPa, J in N/mm. Labels: [D] demonstrated
-by our runs, [H] hypothesis, [I] interpretation. J by EDI, R terms, Φ(δ*) with the known law and the elastic
-calibration are **simulation-only** (G6). Measurable: P, θ1, δ*.
+Request `docs/requests/O1_NOTCH_TIP_J.md`; plan `PLAN.md` (+ addendum 2026-12-05). Units mm–N–MPa, J in N/mm.
+Labels: [D] demonstrated by our runs, [H] hypothesis, [I] interpretation. J by EDI, R terms, Φ(δ*) with the
+known law and the elastic calibration are **simulation-only** (G6). Measurable: P, θ1, δ* (and, by DIC, the
+nodal jump and the adherend rotation at a0).
+
+Decision 2026-12-04-06 (user): Option A + C; B (a new J calibration route) **not approved**. Recorded in
+`APPROVAL_REQUEST.md`, to go to D34 at merge.
+
+## Result of Part A (21 S4a laws, tslid.fe, D26 window unless stated)
+
+| item | result | label |
+|---|---|---|
+| 1 path independence | \|J_A − (Φ(δ*) − Φ(L))\| = 3.1e-4 … 2.6e-3 G_c in the window (sw_s58 largest; grows with σ_c). Request [H] ≤ 1 %: **holds**. Above the 0.08 % floor for σ_c ≥ 40: the residual stays an **open [H]**, reported, not adjusted (decision). Full record: 0.53 … 1.00 G_c, always after the window end (end-of-ligament collapse; cause not shown [I]) | [D] |
+| 2 J from P, θ1 + one elastic calibration | J_meas error 1.8 … 2.2 % G_c (max just after the peak); R/P² ÷ c_el(θ1) = 1.000 … 1.082; at matched θ1 R/P² is law-independent in propagation (≤ 0.002 %) but law-dependent near the peak (0.86 % at θ1 −0.008, 3.4 % at −0.012). Plan [H] "R = c(θ1)P² from one elastic calibration": **refuted** above the floor. J is not measurable this way. | [D] finding |
+| 2 post-hoc diagnostic | constant c0 (θ1 → 0) calibration, `Jconst_max_win` 0.50 … 2.9 % G_c. **Labelled post-hoc diagnostic, not a measurement route** (decision) | diagnostic |
+| 3 mixity (A7 check on the cohesive separation, per decision) | \|δ_s/δ_n\| at a0 ≤ 1.2e-3 before and after the peak → mode-I dominated; A7's mixed-mode rule is not exercised | [D] |
+| 3 nodal jump | \|Δu_x/Δu_y\| at a0 = 0.31 before the peak, 0.08–0.21 after: **layer rotation** (option C below) | [D] |
+| 4 δ* at J_A = 0.995 G_c | δ*/δ_f = W⁻¹(0.995 G_c)/δ_f within 0.004 (0.014 for as_s40_am3; 0.006–0.010 for sw_s45–58); 0.69 … 0.96 of δ_f. With J_meas: 0.52 … 0.95 (as much as 0.17 δ_f low). The plan [H] "within the J error" was not tested quantitatively (no propagated error) | [D] |
+
+**[D] The J identity holds; [D] the measurable route (P, θ1 + elastic calibration) misses by ~2 % G_c.** Figure
+`o1_J_delta.{png,pdf}`: J/G_c against δ_m*(a0) for σ_c 21 α −3, σ_c 40 α 0, σ_c 40 α 7. Line: the law's Φ;
+circles: J from the boundary (EDI, simulation-only); crosses: −(P/W) sin θ1 + c_el(θ1)P² (model-based elastic
+calibration). δ0 and δ_c = δ_f are printed per law. The brittle laws have δ_f = 14–128 µm (sw_s58 13.8 µm,
+sw_s21 38 µm, as_s21_a7 128 µm): resolving the shape needs δ* to a fraction of that. A DIC resolution of 0.5–1 µm
+is ≈ 4–7 % of δ_f for sw_s58 [I]. Part B quantifies this.
+
+### Option C — decomposition of the nodal jump at a0 [D]
+Exact COH2D4/NLGEOM kinematics (TPEEL.md §3), gap g = 0.4 mm, layer rotation φ:
+  **δ_s = jx cos φ + (g + jy) sin φ,  δ_n = −jx sin φ + (g + jy) cos φ − g**  (small φ: δ_s ≈ jx + gφ, δ_n ≈ jy − jx φ),
+with jx, jy the global jump u_top − u_bot of the two bond-face points at a0 (what side-face DIC sees).
+`scripts/inverse/o1_jump_decomp.py`, SLURM 47113035 (sw_s40, elastic deck) + 47113103 (20 laws), existing q states.
+
+| check | measured (21 laws) | threshold | outcome |
+|---|---|---|---|
+| φ = cohesive element mid-surface rotation: (ii) − (δ_s, δ_n) | ≤ 4.4e-16 mm | 1e-12 (identity) | pass |
+| recomputed jump vs the run's csv | 0 | — | pass |
+| **φ_ad = adherend polar rotation at the a0 face nodes (primary)**: max \|(ii)_s/(ii)_n\| pre / post peak | 0.84e-3 … 1.20e-3 / 0.81e-3 … 1.18e-3 | ≤ 0.1 ("small", fixed before computing) | **small** |
+| same, φ_face (rotation of the two bond-face lines) | 0.84e-3 … 1.20e-3 | ≤ 0.1 | small |
+| max \|(ii)_s − δ_s\|/δ_n, φ_ad / φ_face | ≤ 2.7e-5 / ≤ 5.0e-7 | — | (ii) ≈ cohesive δ_s |
+| max \|φ_ad − φ_seg\| | ≤ 5.0e-7 rad (φ_seg reaches −0.0155 … −0.0160 rad in the window) | — | — |
+| planned "kinematic fraction" median gφ_ad/(−jx) | 0.54 … 0.58 | — | see note |
+
+- **[D] The 0.31 tangential jump is the rigid rotation of the 0.4 mm layer**: once the measured adherend
+  rotation is removed, the remaining tangential separation equals the cohesive δ_s (≤ 1.2e-3 δ_n). Mode I is confirmed.
+- Note on the planned kinematic-fraction metric: it uses gφ only. The exact kinematic part is (g + jy) sin φ.
+  In most window rows the tip has failed and jy is comparable to g (sw_s40: median 0.32 mm, up to 0.85 mm at the
+  window end over the 21 laws), so gφ/(−jx) ≈ g/(g + jy) ≈ 0.55.
+  The metric was ill-posed for the post-failure rows; the dev row above is the decisive one. Reported, not replaced.
+- **M1 (stated with the caveat, decision C):** the side-face opening across the bond line at the notch tip
+  measures the mid-plane opening **only after the layer rotation is removed**. The DIC measure must be
+  δ_n = −jx sin φ + (g + jy) cos φ − g and δ_s = jx cos φ + (g + jy) sin φ, where φ is the adherend rotation at a0 measured
+  by the same DIC. The raw tangential jump is not a mode-II separation. Using jy alone for δ_n errs by ≈ jx φ:
+  max |δ_n − jy| = 1.6e-4 mm, ≤ 9.0e-4 δ_n (21 laws, window, mask) [D].
+- [I] Scope of this result: in the model the 0.4 mm layer has no bulk of its own (a COH2D4 element across the gap,
+  constitutive thickness 1). In a real joint the adhesive is a deformable layer with its own shear. Whether side-face
+  DIC on a real specimen sees the same decomposition is not tested here (Phase 4).
+
+### Load-face term, direct checks [D]
+- Unit test (coarse T-peel elastic deck, NLGEOM, two levels): the loaded-face slave nodes move rigidly with θ1, and the
+  Eshelby flux through the loaded face equals −(P/W) sin θ1 within 2 % (see test log).
+- Production: `FaceFlux` on the C_TOP edges vs PsW: elastic deck ≤ 3.7e-6 relative (64 levels, θ1 to −0.115 rad);
+  21 laws ≤ 7.2e-7 (P > 0.2 P_peak, window).
+
+### A3 — ABAQUS comparison (measurables; existing ODB extractions `$R/abq/*_abq.csv`, SLURM 47085092) [D]
+tslid interpolated in time onto the ABAQUS frames inside the window. Metric max \|Δ\| / max \|value\|. Plan [H] ≤ 1e-3.
+
+| quantity | 21 laws | outcome |
+|---|---|---|
+| P | 2.8e-5 … 5.3e-4 (as_s40_am3; S4a gave 5.5e-4 for the same law) | pass |
+| θ1 (UR3) | 6.1e-6 … 4.3e-4 | pass |
+| face-node rotation vs UR3 (ABAQUS internal) | ≤ 6.1e-7 | pass |
+| jump jx / jy at a0 | ≤ 2.9e-4 / ≤ 2.2e-4 | pass |
+| PsW = −(P/W) sin θ1 | 3.5e-5 … 8.8e-4 for 20 laws; **1.35e-3 for as_s40_am3** | **fails for 1 law** |
+| cohesive δ_n at a0 (LE22, ip1), full window | 4.9 … 54 | **fails, all laws: ABAQUS output is frozen after element failure** |
+| same if LE22 were ln(1 + δ) | 0.77 … 0.97 | LE22 is not ln(1 + δ) |
+| ABAQUS jump ratio / cohesive ratio | 0.308 / ≤ 1.2e-3 | same as tslid |
+
+- **δ_n:** S22 = 0 from about δ_f on, and shortly after that LE22 stops changing: its final value is 1.01–1.11 δ_f
+  (sw_s40: 0.02134 mm = 1.07 δ_f, frozen from t ≈ 12.6 while tslid δ_n and the ABAQUS nodal jump reach 0.43 mm at t = 47). The ABAQUS cohesive output stops representing the separation
+  once the element has failed. The planned window metric therefore cannot pass. **Diagnostic, not part of the plan:**
+  on frames where the ABAQUS element is not failed (S22 > 0 and tslid D < 1; 97–192 frames per law) δ_n agrees to ≤ 3.9e-4,
+  δ_s to ≤ 2.4e-5 δ_n,max, and S22 vs tslid t_n to ≤ 2.3e-3 (sw_s55). Before failure LE22 equals the separation
+  (sw_s40 at 0.0173 mm: 2.6e-5), not its logarithm.
+- **PsW, as_s40_am3:** P (5.3e-4) and θ1 (4.2e-4) each agree at the S4a cross-solver level. The maximum P difference
+  sits in propagation (δ = 0.95 mm), where ABAQUS ran increments of 0.045 against tslid's 0.12 (26 cutbacks in this
+  tslid run). [I] This is the increment dependence of the viscous regularisation; not tested here.
+- [D] The measurable δ* for O1 is the nodal jump (option C formula), and that agrees to ≤ 2.9e-4 across solvers.
+
+### Reproducibility, gates and every plan [H] (option A reporting)
+| plan [H] / gate | outcome | numbers |
+|---|---|---|
+| A0 unit tests pass | pass | test log `test_log.txt` (SLURM 47113034) |
+| A1 rerun equals S4a to ≤ 1e-9 P_peak | holds **in the window** (≤ 5e-12) for all 21; **refuted on the full record for 5**: as_s21_a7 (0.12), as_s40_a5 (0.16), as_s40_am3 (0.040) take different increment paths from increments 702–719 (δ ≥ 1.36 mm, after the window end); as_s21_am3 2.3e-7, as_s40_a7 6.6e-7 with the same increments | [D]; cause (threaded reduction order) [H], untested |
+| V2 deterministic rerun sw_s40 (47085090 vs 47085091_4) | ΔP ≤ 3.5e-9 N ≈ 6e-12 P_peak; ΔJ_A 8e-12; Δtip_dn 4e-12 | pass (within 1e-9) |
+| G3 E4/E5 | pass, all 21 | [D] |
+| G3 E6 | as_s21_a7 −0.0212 (tolerance 0.02): **fails**, identical to S4a (known) | [D] |
+| G4 plateau J_A/G_c within 0.5 % | mean 0.99984–0.99999; min 0.9937 (sw_s58) and 0.9943 (sw_s55): **fails for 2**; end_phi reaches 0.0038 G_c for sw_s58 [I: would account for it] | [D] |
+| strip spread ≤ 0.2 % G_c | A ≤ 1.7e-4, B ≤ 1.5e-4 G_c | pass |
+| R_leg face vs EDI ≤ 5 % of R_leg | median 5.5 %, max 38–41 % of R_leg; absolute ≤ 0.0027 G_c (re-entrant leg corner) | **fails** (relative); small in absolute terms |
+| item 1 ≤ 1 % G_c | pass in the window (above the floor for σ_c ≥ 40: open [H]) | above |
+| item 2 R = c(θ1)P² | refuted | above |
+| item 3 mixity ≲ 0.1 | cohesive: pass; jump: 0.31 = layer rotation (C) | above |
+| item 4 δ* = W⁻¹(0.995 G_c) within the J error | agreement 0.004–0.014 δ_f; "within the J error" not quantified | partial |
+| A3 ≤ 1e-3 | pass for P, θ1, jx, jy; PsW fails for 1 law; δ_n not comparable past element failure | above |
+| C (ii) small | pass | above |
+
+**Disclosed diagnostic masks** (accepted by decision 2026-12-04-06): P > 0.2 P_peak for R/P² and R/J; tip_dn > 0.1 δ0
+for the mixity ratios (also used for C). Reviewer's check (round 1): neither changes a result (c_ratio is 1.0037
+at 0.1 P_peak; the jump ratio is already 0.308 at the first admitted rows). New in this round and **not in the plan**:
+the A3 "element not failed" frames (diagnostic only, above).
+
+## Runs (this round)
+| job | what | status |
+|---|---|---|
+| 47113034 | full test suite at the branch head | see `test_log.txt` |
+| 47113035_4, _21 | option C: sw_s40, elastic deck | completed, exit 0 |
+| 47113103_0–3,5–20 | option C: the other 20 laws | completed, exit 0 |
+| 47113136 | `o1_analyze.py --abq` | completed, exit 0 |
+No FE runs. Earlier runs: table at the end.
+
+# History (status notes as written)
 
 ## Status (2026-12-03 22:00)
 
