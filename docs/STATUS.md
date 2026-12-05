@@ -17,7 +17,8 @@ peak traction (not on individual parameters). See `docs/IDENTIFICATION_STRATEGY.
 ## Pending approvals
 
 - (answered) 2026-12-04 o1 Part A → decision 2026-12-04-06: Option A + C, B not approved; recorded in
-  `results/inverse/O1_notch_J/APPROVAL_REQUEST.md`, goes to D34 at merge. o1 resumed 2026-12-05.
+  `results/inverse/O1_notch_J/APPROVAL_REQUEST_2026-12-04_answered.md`, goes to D34 at merge.
+- 2026-12-05 o1 Part A round 2: C done (jump = layer rotation, mode I); A3 PsW 1.35e-3 for as_s40_am3 (refuted [H]); unplanned pre-failure mask for ABAQUS δ_n; M1 wording — `results/inverse/O1_notch_J/APPROVAL_REQUEST.md` (branch o1)
 
 ## Where we are
 

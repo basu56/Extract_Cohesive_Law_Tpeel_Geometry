@@ -45,17 +45,27 @@ with jx, jy the global jump u_top − u_bot of the two bond-face points at a0 (w
 - **[D] The 0.31 tangential jump is the rigid rotation of the 0.4 mm layer**: once the measured adherend
   rotation is removed, the remaining tangential separation equals the cohesive δ_s (≤ 1.2e-3 δ_n). Mode I is confirmed.
 - Note on the planned kinematic-fraction metric: it uses gφ only. The exact kinematic part is (g + jy) sin φ.
-  In most window rows the tip has failed and jy is comparable to g (sw_s40: median 0.32 mm, up to 0.85 mm at the
-  window end over the 21 laws), so gφ/(−jx) ≈ g/(g + jy) ≈ 0.55.
-  The metric was ill-posed for the post-failure rows; the dev row above is the decisive one. Reported, not replaced.
-- **M1 (stated with the caveat, decision C):** the side-face opening across the bond line at the notch tip
-  measures the mid-plane opening **only after the layer rotation is removed**. The DIC measure must be
-  δ_n = −jx sin φ + (g + jy) cos φ − g and δ_s = jx cos φ + (g + jy) sin φ, where φ is the adherend rotation at a0 measured
-  by the same DIC. The raw tangential jump is not a mode-II separation. Using jy alone for δ_n errs by ≈ jx φ:
-  max |δ_n − jy| = 1.6e-4 mm, ≤ 9.0e-4 δ_n (21 laws, window, mask) [D].
-- [I] Scope of this result: in the model the 0.4 mm layer has no bulk of its own (a COH2D4 element across the gap,
-  constitutive thickness 1). In a real joint the adhesive is a deformable layer with its own shear. Whether side-face
-  DIC on a real specimen sees the same decomposition is not tested here (Phase 4).
+  In most window rows the tip has failed and jy is comparable to g (sw_s40: median ≈ 0.31–0.32 mm depending on the
+  row set, up to 0.85 mm at the window end over the 21 laws), so gφ/(−jx) ≈ g/(g + jy) ≈ 0.55.
+  The metric was ill-posed for the post-failure rows. The decision trigger fixed before computing is the ratio row
+  (max |(ii)_s/(ii)_n| ≤ 0.1), which passes. Reported, not replaced.
+- **Layer-rotation caveat for the DIC opening (decision C).** M1 itself is **not** restated here: its wording is
+  an open item of the approval request (review round 2, Class B item 3). The register's M1 ("side-face opening ≈
+  mid-plane opening in plane strain") is a through-width statement, and this 2D model cannot test it; it stays untested.
+  What option C adds, in-plane: a DIC measure of the separation at the notch tip must remove the layer rotation,
+  δ_n = −jx sin φ + (g + jy) cos φ − g,  δ_s = jx cos φ + (g + jy) sin φ, with φ the adherend rotation at a0 measured by
+  the same DIC. The raw tangential jump is not a mode-II separation: the correction matters for δ_s.
+  For δ_n it is second order: δ_n − jy ≈ (g + jy)φ²/2 ≈ |jx φ|/2. Measured: max |δ_n − jy| = 1.6e-4 mm, ≤ 9.0e-4 δ_n
+  (21 laws, window, mask) [D].
+- [I] Scope of this result:
+  - In the model the 0.4 mm layer has no bulk of its own (a COH2D4 element across the gap, constitutive
+    thickness 1). Its frame is the line through the midpoints of the bond-face node pairs, so it is slaved to the
+    adherend faces. That φ_ad ≈ φ_seg (≤ 5e-7 rad) is therefore nearly guaranteed by construction. The
+    demonstration holds within the model and adds little that is independent of the accepted cohesive mixity.
+  - In a real joint the adhesive is a deformable layer with its own shear. Whether side-face DIC on a real
+    specimen sees the same decomposition is not tested here (Phase 4).
+  - φ is evaluated at the notch-tip corner node. How sensitive it is to the evaluation point, compared with a DIC
+    subset size, is not tested.
 
 ### Load-face term, direct checks [D]
 - Unit test (coarse T-peel elastic deck, NLGEOM, two levels): the loaded-face slave nodes move rigidly with θ1, and the
@@ -78,20 +88,25 @@ tslid interpolated in time onto the ABAQUS frames inside the window. Metric max 
 | ABAQUS jump ratio / cohesive ratio | 0.308 / ≤ 1.2e-3 | same as tslid |
 
 - **δ_n:** S22 = 0 from about δ_f on, and shortly after that LE22 stops changing: its final value is 1.01–1.11 δ_f
-  (sw_s40: 0.02134 mm = 1.07 δ_f, frozen from t ≈ 12.6 while tslid δ_n and the ABAQUS nodal jump reach 0.43 mm at t = 47). The ABAQUS cohesive output stops representing the separation
-  once the element has failed. The planned window metric therefore cannot pass. **Diagnostic, not part of the plan:**
-  on frames where the ABAQUS element is not failed (S22 > 0 and tslid D < 1; 97–192 frames per law) δ_n agrees to ≤ 3.9e-4,
-  δ_s to ≤ 2.4e-5 δ_n,max, and S22 vs tslid t_n to ≤ 2.3e-3 (sw_s55). Before failure LE22 equals the separation
-  (sw_s40 at 0.0173 mm: 2.6e-5), not its logarithm.
+  (sw_s40: 0.02134 mm = 1.07 δ_f, exactly constant from t ≈ 12.0 while tslid δ_n and the ABAQUS nodal jump reach 0.43 mm at t = 47). The ABAQUS cohesive output stops representing the separation
+  once the element has failed. Mechanism [H]: ABAQUS's default deletion of fully damaged cohesive elements; not
+  verified from the deck or the documentation. The planned window metric therefore cannot pass.
+  **Diagnostic, not part of the plan (unplanned mask, Class B item 1 of the approval request):** on frames where the
+  ABAQUS element is not failed (S22 > 0 and tslid D < 1; 97–192 frames per law), δ_n agrees to ≤ 3.9e-4 and δ_s to
+  ≤ 2.4e-5 δ_n,max. S22 vs tslid t_n (not a planned quantity) reaches 2.3e-3 (sw_s55) and 1.33e-3 (as_s40_am3), above
+  the 1e-3 level: reported, not explained. Before failure LE22 equals the separation (sw_s40 at 0.0173 mm: 2.6e-5),
+  not its logarithm.
 - **PsW, as_s40_am3:** P (5.3e-4) and θ1 (4.2e-4) each agree at the S4a cross-solver level. The maximum P difference
   sits in propagation (δ = 0.95 mm), where ABAQUS ran increments of 0.045 against tslid's 0.12 (26 cutbacks in this
-  tslid run). [I] This is the increment dependence of the viscous regularisation; not tested here.
-- [D] The measurable δ* for O1 is the nodal jump (option C formula), and that agrees to ≤ 2.9e-4 across solvers.
+  tslid run). [I] This is the increment dependence of the viscous regularisation; not tested here. The contradiction
+  protocol (PHYSICS_GATES §3) was not carried out: this is Class B item 2 of the approval request.
+- [D] The raw nodal jump jx, jy at a0 agrees across solvers to ≤ 2.9e-4. The corrected δ* (option C formula) was **not**
+  compared across solvers, because no ABAQUS adherend rotation at a0 was extracted.
 
 ### Reproducibility, gates and every plan [H] (option A reporting)
 | plan [H] / gate | outcome | numbers |
 |---|---|---|
-| A0 unit tests pass | pass | test log `test_log.txt` (SLURM 47113034) |
+| A0 unit tests pass (full suite incl. the new direct tests) | **TBD**: SLURM 47113034 still running at the stop (no failure in the output so far); tested tree e0d2036 (src/, tests/ identical to HEAD) | `test_log.txt` once complete |
 | A1 rerun equals S4a to ≤ 1e-9 P_peak | holds **in the window** (≤ 5e-12) for all 21; **refuted on the full record for 5**: as_s21_a7 (0.12), as_s40_a5 (0.16), as_s40_am3 (0.040) take different increment paths from increments 702–719 (δ ≥ 1.36 mm, after the window end); as_s21_am3 2.3e-7, as_s40_a7 6.6e-7 with the same increments | [D]; cause (threaded reduction order) [H], untested |
 | V2 deterministic rerun sw_s40 (47085090 vs 47085091_4) | ΔP ≤ 3.5e-9 N ≈ 6e-12 P_peak; ΔJ_A 8e-12; Δtip_dn 4e-12 | pass (within 1e-9) |
 | G3 E4/E5 | pass, all 21 | [D] |
