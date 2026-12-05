@@ -35,7 +35,7 @@ LAWS = ["sw_s21", "sw_s25", "sw_s30", "sw_s35", "sw_s40", "sw_s45", "sw_s50", "s
 FIG_LAWS = [("as_s21_am3", r"$\sigma_c$ 21, $\alpha$ −3", "#1f5fa8", "-"),
             ("sw_s40", r"$\sigma_c$ 40, $\alpha$ 0", "black", "--"),
             ("as_s40_a7", r"$\sigma_c$ 40, $\alpha$ 7", "#c0392b", ":")]
-LABEL_XY = {"as_s21_am3": (28.5, 0.66), "sw_s40": (0.8, 0.97), "as_s40_a7": (33.5, 0.95)}   # data coords (µm, J/G_c)
+LABEL_XY = {"as_s21_am3": (28.5, 0.66), "sw_s40": (0.8, 1.075), "as_s40_a7": (33.5, 0.95)}   # data coords (µm, J/G_c)
 S4A = "/scratch/negishi/basu56/tslid_runs/solver_S4a"
 
 
