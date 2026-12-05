@@ -206,6 +206,89 @@ class FaceIntegral:
         return {n: float(out[i]) for i, n in enumerate(self.names)}
 
 
+class FaceFlux:
+    """Full Eshelby flux int Sigma_1J N_J dS = int (w N1 - H_i1 P_iJ N_J) dS (N/mm per unit thickness) over
+    groups of boundary edges, H edge-evaluated (incompatible modes included, as ``FaceIntegral``) and P the
+    first Piola-Kirchhoff stress of the bulk energy.  With q = 1 on the faces' side, J_q = - this flux.
+    On the loaded T-peel face (N = e2, rigid motion with theta1, force (0, P)) the continuum value is
+    -(P/W) sin(theta1) (O1 PLAN.md); used as the direct check of that load-face term.
+    """
+
+    def __init__(self, bulk, groups, n_gauss=3):
+        self.fi = FaceIntegral(bulk, groups, n_gauss)
+        s, ws = np.polynomial.legendre.leggauss(n_gauss)
+        nrm = []
+        for name in self.fi.names:
+            edges = np.asarray(groups[name]).reshape(-1, 2)
+            if len(edges) == 0:
+                continue
+            _, n, L = edge_geometry(bulk.coords, bulk.elems, edges)
+            for nn, l in zip(n, L):
+                for wp in ws:
+                    nrm.append((nn[0], nn[1], wp * 0.5 * l))
+        self._n = np.array(nrm).reshape(-1, 3)
+        lam, mu = lame(bulk.E, bulk.nu)
+        psi = bulk._psi
+        self._P = jax.jit(jax.vmap(jax.grad(lambda h: jnp.sum(psi(h, lam, mu)))))
+
+    def __call__(self, U):
+        fi = self.fi
+        u, a = fi.bulk.split(np.asarray(U))
+        u = np.asarray(u)
+        H = np.einsum("pna,pin->pai", u[fi._nodes], fi._dNdX)
+        if fi.bulk.n_modes:
+            H = H + np.einsum("pka,pki->pai", np.asarray(a)[fi._elem], fi._g)
+        w = fi._psi(H)
+        P = np.asarray(self._P(jnp.asarray(H)))                                         # P[a, J]
+        N = self._n[:, :2]
+        flux = w * N[:, 0] - np.einsum("pi,piJ,pJ->p", H[:, :, 0], P, N)
+        out = np.bincount(fi._group, weights=flux * self._n[:, 2], minlength=len(fi.names))
+        return {n: float(out[i]) for i, n in enumerate(fi.names)}
+
+
+def edges_of_nodes(elems, nodes):
+    """(element, local edge) boundary edges whose two nodes both belong to ``nodes``."""
+    s = set(int(v) for v in np.asarray(nodes).ravel())
+    el = np.asarray(elems)
+    out = [(e, k) for e, k in boundary_edges(elems) if int(el[e, _EDGES[k][0]]) in s and int(el[e, _EDGES[k][1]]) in s]
+    return np.array(out, dtype=np.int64).reshape(-1, 2)
+
+
+# ------------------------------------------------------------------- jump decomposition (O1 option C)
+def layer_decompose(jx, jy, g, phi):
+    """Separation (delta_s, delta_n) in a layer frame rotated by phi (rad, counter-clockwise) from the global
+    jump [[u]] = (jx, jy) of a node pair with reference gap G = (0, g) (mm), COH2D4/NLGEOM kinematics
+    (docs/solver/TPEEL.md section 3): d = G + [[u]],  delta_s = d . t,  delta_n = d . n - g,
+    t = (cos phi, sin phi), n = (-sin phi, cos phi).  Small phi: delta_s ~ jx + g phi, delta_n ~ jy - jx phi.
+    With phi the cohesive element's mid-surface rotation this is exactly the corotational separation; with
+    phi from the adherend motion it is what a side-face measurement corrected for the layer rotation gives."""
+    c, s = np.cos(phi), np.sin(phi)
+    return jx * c + (g + jy) * s, -jx * s + (g + jy) * c - g
+
+
+def polar_angle(H):
+    """Rotation angle (rad, counter-clockwise) of the polar decomposition of F = I + H (2x2)."""
+    F = np.eye(2) + np.asarray(H)
+    return float(np.arctan2(F[1, 0] - F[0, 1], F[0, 0] + F[1, 1]))
+
+
+_CORNER = ((-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0))
+
+
+def adherend_rotation(bulk, node, U, xmin=None):
+    """Mean polar rotation angle (rad) at ``node`` over the bulk elements containing it (only those with
+    centroid x >= xmin if given), H evaluated at that corner (incompatible modes included)."""
+    angs = []
+    for e in np.nonzero(np.any(np.asarray(bulk.elems) == node, axis=1))[0]:
+        if xmin is not None and bulk.coords[bulk.elems[e]][:, 0].mean() < xmin:
+            continue
+        k = int(np.nonzero(np.asarray(bulk.elems[e]) == node)[0][0])
+        angs.append(polar_angle(gradient_at(bulk, int(e), *_CORNER[k], U)))
+    if not angs:
+        raise ValueError("no element at node %d" % node)
+    return float(np.mean(angs))
+
+
 def tpeel_face_groups(coords, elems, p, tol=1e-7):
     """Boundary edges of the T-peel adherends with N1 != 0, grouped by face (build_tpeel_inp geometry).
 

@@ -171,3 +171,108 @@ def test_tpeel_faces_classified(coarse_deck):
     assert np.allclose(nrm[:, 0], 1.0) and abs(L.sum() - 2 * p["leg_h"]) <= 1e-9
     _, nrm, L = edge_geometry(m.coords, m.bulk.elems, g["taper"])
     assert abs(L.sum() - 2 * np.hypot(p["taper"], p["groove"])) <= 1e-9
+
+
+# ---------------------------------------------------------------- direct tests added 2026-12-05 (decision -06)
+@pytest.mark.parametrize("phi,ds,dn", [(0.0, 0.0, 0.01), (-0.03, 0.0, 0.016), (0.05, 2e-4, 0.008), (-0.1, -1e-3, 0.0)])
+def test_tip_state_jump_and_layer_decompose(phi, ds, dn):
+    """One cohesive segment, gap G = (0, 0.4), corotational frame: rigid rotation phi of the pair plus a
+    separation (ds, dn) in the rotated frame.  tip_state must return dn, ds exactly and the global jump
+    [[u]] = R(phi)(G + (ds, dn)) - G; layer_decompose(jump, phi) must give (ds, dn) back."""
+    import jax.numpy as jnp
+    from tslid.analysis.notch_j import layer_decompose, tip_state
+    from tslid.fe.interface import CohesiveInterface
+    g = 0.4
+    X = np.array([[0.0, -g / 2], [0.5, -g / 2], [0.0, g / 2], [0.5, g / 2]])
+    coh = CohesiveInterface(X, [0, 1], [2, 3], frame="corotational", quadrature="nodal")
+    R = np.array([[np.cos(phi), -np.sin(phi)], [np.sin(phi), np.cos(phi)]])
+    u = X @ R.T - X
+    u[2:] += R @ np.array([ds, dn])
+
+    class M:
+        K0 = 8500.0
+        lift = staticmethod(lambda q: np.asarray(q, dtype=float))
+    M.coh = coh
+
+    class S:
+        model = M
+        separations = staticmethod(lambda q: coh.separations(jnp.asarray(q).reshape(-1, 2)))
+
+    z = np.zeros((1, 2))
+    tip = tip_state(S, u.ravel(), dict(Dv=z, D=z, dmax=z), 0, 0)
+    assert abs(tip["dn"] - dn) <= 1e-12 and abs(tip["ds"] - ds) <= 1e-12
+    jump = R @ (np.array([0.0, g]) + np.array([ds, dn])) - np.array([0.0, g])
+    assert abs(tip["jump_x"] - jump[0]) <= 1e-12 and abs(tip["jump_y"] - jump[1]) <= 1e-12
+    s2, n2 = layer_decompose(tip["jump_x"], tip["jump_y"], g, phi)
+    assert abs(s2 - ds) <= 1e-12 and abs(n2 - dn) <= 1e-12
+
+
+def test_face_flux_pure_moment_end_face():
+    """Full Eshelby flux through the loaded end x = L of the pure-moment cantilever = -M^2/(2E'I)."""
+    from tslid.analysis.notch_j import FaceFlux
+    M, h = 50.0, 2.0
+    bulk, U, X = cantilever_moment(M=M, h=h)
+    edges = boundary_edges(bulk.elems)
+    mid, _, _ = edge_geometry(X, bulk.elems, edges)
+    right = edges[np.abs(mid[:, 0] - 20.0) < 1e-9]
+    fl = FaceFlux(bulk, {"end": right})(U)["end"]
+    exact = M ** 2 / (2 * EP * h ** 3 / 12)
+    assert abs(-fl / exact - 1) <= 0.02, -fl / exact - 1
+
+
+def test_polar_angle_and_adherend_rotation():
+    from tslid.analysis.notch_j import adherend_rotation, polar_angle
+    for a in (-0.2, 0.0, 0.03):
+        Rm = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
+        assert abs(polar_angle(Rm @ np.diag([1.01, 0.98]) - np.eye(2)) - a) <= 1e-12
+    X, el, sets = beam(4.0, 1.0, 0.5, 2)
+    bulk = BulkModel(X, el, E, NU, thickness=1.0, kind="Q4IM", kinematics="svk")
+    a = 0.07
+    Rm = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
+    U = np.zeros(bulk.n_dof)
+    U[: 2 * len(X)] = (X @ Rm.T - X).ravel()
+    assert abs(adherend_rotation(bulk, 4, U) - a) <= 1e-12
+
+
+def test_load_face_term_coarse_tpeel(coarse_deck):
+    """Load-face term: on the coarse T-peel (elastic interface, NLGEOM, two load levels) the slave nodes of the
+    loaded face move rigidly with theta1 and the Eshelby flux through that face equals -(P/W) sin(theta1)
+    within 2 % (edge evaluation)."""
+    from tslid.analysis.notch_j import FaceFlux, edges_of_nodes
+    from tslid.fe.assembly import ElementSystem
+    from tslid.fe.incremental import SolverOptions, newton_energy, run
+    from tslid.fe.tpeel import TPeelModel
+    m = TPeelModel(str(coarse_deck / "c_el.inp"))
+    p = json.load(open(coarse_deck / "c_el.json"))["params"]
+    S = ElementSystem(m, condense=True)
+    st = m.deck.step["static"]
+    T = st["T"]
+    recs = []
+
+    def rec(model, t, q, hist, h, r):
+        recs.append((np.array(q, dtype=float), float(r[m.out["rp1_u2"]])))
+        return {}
+    res = run(S, T, st["dt0"], st["dtmin"], st["dtmax"], SolverOptions(rtol=1e-8), record=rec,
+              newton=newton_energy, schedule=[T / 2, T])
+    assert not res.failed
+    c = next(c for c in m.couplings if c["name"].upper() == "C_TOP")
+    edges = edges_of_nodes(m.bulk.elems, c["slaves"])
+    _, nrm, _ = edge_geometry(m.coords, m.bulk.elems, edges)
+    assert len(edges) > 0 and np.allclose(nrm, [0.0, 1.0])
+    ff = FaceFlux(m.bulk, {"load": edges})
+    n_checked = 0
+    for q, P in recs:
+        if P <= 0:
+            continue
+        th = q[m.out["rp1_ur3"]]
+        U = m.lift(q)
+        u = U[: 2 * len(m.coords)].reshape(-1, 2)
+        Rm = np.array([[np.cos(th), -np.sin(th)], [np.sin(th), np.cos(th)]])
+        exp = u[c["ref"]] + c["dX"] @ (Rm - np.eye(2)).T
+        assert np.abs(u[c["slaves"]] - exp).max() <= 1e-12
+        psw = -P * np.sin(th) / p["W"]
+        assert abs(th) > 1e-4
+        fl = ff(U)["load"]
+        assert abs(fl / psw - 1) <= 0.02, (fl, psw)
+        n_checked += 1
+    assert n_checked == 2
