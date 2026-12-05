@@ -130,3 +130,55 @@ No edits to `src/tslid/fe/*` (the driver imports them; the `record` hook of `inc
 ## Cost
 ≈ 23 tslid.fe runs × ~10 min × 4 threads ≈ 16 CPU-h, ~23 GB scratch (full states). One short abaqus-python
 job. The request sets no budget; this is within the S4a scale.
+
+## Addendum 2026-12-05 — after decision 2026-12-04-06 (Option A + C), written before any new computation
+
+Scope: A3 and the Class A reporting items of option A, plus option C. No new FE runs, no new J calibration
+route (B not approved). The c0 statistic stays a labelled post-hoc diagnostic; the masks P > 0.2 P_peak and
+tip_dn > 0.1 δ0 stay as disclosed diagnostic masks. Assumptions used: A7 (mixity check on the cohesive
+separation, per the decision), M1 (to be stated with its caveat). No assumption outside the register.
+
+### A3 — ABAQUS comparison (existing `$R/abq/*_abq.csv`, 21 laws)
+tslid record interpolated linearly in time onto the ABAQUS frames (both are the same displacement ramp),
+inside the D26 window (δ ≤ δ at the tslid window end). Quantities: θ1 (ABAQUS UR3 and the face-node rotation
+th_face), cohesive δ_n at a0 (ABAQUS LE22 at ip1, the a0 node of the first COH2D4 element under nodal
+integration, against tip_dn), δ_s (LE12 ip1 vs tip_ds, reported against max δ_n because δ_s ≈ 0), jump
+jx, jy, PsW = −(P/W) sin θ1, P. Metric: max |Δ| / max |value| in the window.
+[H] agreement ≤ 1e-3 relative (the plan's A3 [H], unchanged). Also reported: whether ABAQUS LE22 is the
+separation or ln(1 + δ) (they differ by ≈ δ/2 ≈ 0.8 % at δ = 0.016); identified from the data, reported.
+
+### Direct tests (V1)
+- `tip_state`: one cohesive segment with the 0.4 mm gap (corotational frame), top nodes given a rigid rotation φ
+  plus a separation (δ_s, δ_n) in the rotated frame. Expected exactly: dn, ds = δ_n, δ_s; jump = R(φ)(G + (δ_s, δ_n)) − G.
+  Tolerance 1e-12 mm.
+- New `layer_decompose` (inverse of the above, used in C): recovers (δ_s, δ_n) from (jump, φ, g). Tolerance 1e-12 mm.
+- New `face_flux` (∫ Σ_1J N_J dS on boundary edges, edge-evaluated H incl. incompatible modes):
+  (a) pure-moment cantilever: flux through the loaded end x = L equals −M²/(2E′I) within 2 % (edge evaluation,
+  as the taper test);
+  (b) load-face term: coarse T-peel elastic deck (test fixture, NLGEOM), two load levels: flux through the loaded
+  leg face (C_TOP slave edges, N = e2) equals −(P/W) sin θ1 within 2 %; the slave nodes move rigidly with θ1 to
+  1e-12.
+- Test log saved to `results/inverse/O1_notch_J/test_log.txt` (full `tests/` suite at the branch head).
+
+### C — decomposition of the nodal jump at a0 (existing q states, 21 laws, D26 window)
+Exact relation of the corotational COH2D4 kinematics (TPEEL.md §3), gap G = (0, g), g = 0.4 mm, layer rotation φ:
+  δ_s = jx cos φ + (g + jy) sin φ,   δ_n = −jx sin φ + (g + jy) cos φ − g;   small φ: δ_s ≈ jx + g φ, δ_n ≈ jy − jx φ.
+So (i) kinematic part of jx = −(g + jy) sin φ (+ the rotation of δ), (ii) remainder = δ_s computed with a given φ.
+φ estimates:
+- φ_seg: rotation of the cohesive element's mid-surface (first segment). (ii)_seg ≡ δ_s by construction:
+  a consistency check only, [H] equal to 1e-12 mm.
+- φ_face: mean of the rotations of the two bond-face lines (nodes at a0 and the next bond node, top and bottom).
+- φ_ad (primary, what DIC sees as adherend rotation): mean over the top and bottom adherend of the polar
+  rotation angle of F = I + H at the a0 bond-face node, H evaluated at that corner in each adherend element that
+  contains the node and lies over the bond (x ≥ a0).
+Metrics (same window and mask as item 3: tip_dn > 0.1 δ0, pre/post peak): max |(ii)_s / (ii)_n|, max
+|(ii)_s − δ_s| / δ_n, median kinematic fraction g φ / (−jx).
+"Small" (decision trigger), fixed now: max |(ii)_s / (ii)_n| ≤ 0.1 with φ_ad, before and after the peak (the
+plan's item-3 threshold). [H] the jump's tangential part is the layer rotation: (ii) small with φ_ad and φ_face.
+If not small with φ_ad → APPROVAL_REQUEST (decision C).
+Production check of the load-face term (diagnostic): face_flux on the C_TOP edges vs PsW on the elastic deck and
+on sw_s40 (every 10th row), reported.
+Runs: one SLURM job (`o1_jumpdecomp`, 21 laws + elastic deck, reads `*_q.bin`; ≈ 21 × 2 min setup), then the
+analysis job (`o1_analyze.py --abq`). No FE runs.
+Files: `src/tslid/analysis/notch_j.py`, `tests/analysis/test_notch_j.py`, `scripts/inverse/o1_jump_decomp.py`,
+`scripts/inverse/o1_jump_decomp.sh`, `scripts/inverse/o1_analyze.py`, `results/inverse/O1_notch_J/*`.
