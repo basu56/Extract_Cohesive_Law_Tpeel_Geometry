@@ -13,7 +13,11 @@ REPO=${TSLID_REPO:-${SLURM_SUBMIT_DIR:-$(cd "$(dirname "$0")/../.." && pwd)}}
 DIR=${1:?rundir}
 mkdir -p "$DIR" && cd "$DIR" || exit 1
 echo "repo $(git -C "$REPO" rev-parse --short HEAD) dir $DIR"
-GEN="python3 $REPO/src/tslid/build_tpeel_inp.py --outdir . --law alpha --alpha 0 --delta 3.0"
+# R5 (D43): Phase-0 settings passed explicitly (the builder defaults became the D16 production values
+# in D41): viscosity 1e-3 s, h_coh 0.1 mm, delta 3 mm (results/phase0/pz_map/README.md); n_inc 400
+# (not stated in the README; traced to the stored decks tslid_runs/phase0_pz_map/pz_*.json, built at
+# 55858b6, and the builder default at that commit).
+GEN="python3 $REPO/src/tslid/build_tpeel_inp.py --outdir . --law alpha --alpha 0 --delta 3.0 --viscosity 1e-3 --n-inc 400 --h-coh 0.1"
 for Gc in 0.1 0.25 0.4; do
   for s in 5 10 15 20 25 30 40 50 57; do
     $GEN --job "pz_g${Gc/./p}_s${s}" --Gc $Gc --sigc $s 2>&1 | grep -E '^wrote|violated' \

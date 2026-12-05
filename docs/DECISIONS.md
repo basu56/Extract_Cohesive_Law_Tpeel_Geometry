@@ -553,6 +553,9 @@ floor, unexplained). Decisions (user):
    above-floor law-dependent difference (≈ 0.1 % in P at the same compliance; 0.10–0.48 % at a single
    ℓ); its mechanism stays an open [H] (rejected: NLGEOM factor, non-steady zone in 1/r form, different
    ℓ ranges; possible: finite-zone bias of P²C′/(2W), σ_c/α effect on the post-peak load).
+5. (added 2026-12-04) Matched pairs: the request's [H] (same G0(ℓ_inv) within the floor) is refuted;
+   the energy balance separates the pairs through u_peak and maps it to an effective length, not to
+   σ_c or α.
 6. **a ≥ 54 mm method ratio** (0.968–1.008): open item, not investigated.
 7. **Review rounds.** A fourth physics-review round was authorised as an exception to the two-round
    limit; merge if it passes or if its only remaining FLAG is the spread kept as a documented open [H].
@@ -651,3 +654,22 @@ Decision (user, on the round-1 physics review of I1a; quoted in `results/inverse
    round-2 fixes (decision file `docs/requests/decisions/2026-12-04-01_i1_I1a_round3.md`; round 3 PASS,
    `results/inverse/I1_parametric/reviews/I1a_round3.md`).
 Status: **agreed**.
+
+## 2026-12-04 — D43: Maintenance (R5)
+D43: Maintenance — dispatcher lock fix; physics-reviewer may run read-only recomputation scripts in
+/tmp (GOVERNANCE V2/V3 requires it); Phase-0 scripts pass their original settings explicitly;
+WORKFLOW request kinds; D33 item 5. Status: agreed.
+Execution notes (Claude Code, R5, 2026-12-04):
+- Lock: the `9>&-` had to cover the whole launch subshell (`exec 9>&-`), not only `setsid`: `$!` is
+  the background `cd && setsid …` subshell, which also held fd 9. Test
+  `tools/sync/test_dispatcher_lock.py`: PASS on the fixed script, FAIL on the pre-R5 script.
+- Reviewer recomputation: **not yet in effect.** The headless session was refused the edit of
+  `.claude/settings.json` (step 2); it needs an interactive session. Cause found in the F1.0
+  reviewer transcript: its Bash tool was available, but its first command contained `$(…)` command
+  substitution in a `&&` chain, which dontAsk refuses; the reviewer concluded "Bash is denied" and did
+  not retry. Separately, /tmp is outside the allowed directories, so no script can be written there
+  (Write to /tmp was refused in this session too).
+- Phase-0 scripts: `cv_s40_base` and `cv_s40_n1600` rebuild equivalent under D41 (8). `pz_g0p4_s40`
+  is not equivalent: the rebuilt deck also requests ALLCD in the history output (added by c6925f3
+  after the pz map was built at 55858b6); output request only, solver settings match. pz-map n_inc
+  400 is traced to the stored deck metadata, not to its README.
