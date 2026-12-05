@@ -99,3 +99,9 @@ Not available: a single-element tslid.fe vs ABAQUS check at α = −10, 20 (Phas
 **Run.** Profile array SLURM 47098112 (tasks 0–7 = 4 truths × up/down chains, code e57b738), submitted
 2026-12-04 14:1x EST, 48 h limit; held by SLURM until after the next maintenance (sbatch: limit longer than the
 ~41 h 56 min to maintenance). Results TBD.
+47098112 was cancelled by the user (2026-12-05 09:34) before any task started (sacct: CANCELLED, 0 s elapsed; no
+output). Following the operational instruction `docs/requests/decisions/2026-12-05-01_f1_pending_job.md`, it was resubmitted
+as an infrastructure resubmission (GOVERNANCE §4, **resubmission 1 of at most 2**) with the same inputs, code, script and
+arguments; only the scheduling limit changed, to `--time=20:00:00` so that it fits before maintenance (~2026-12-06 06:00).
+**SLURM 47126381** (array 0–7, code cc95d49, submitted 2026-12-05 09:35 EST). Chains resume from their per-point JSONs,
+so a 20 h timeout is resumable (it would use the second and last allowed resubmission). Results TBD.
