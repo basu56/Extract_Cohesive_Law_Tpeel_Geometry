@@ -7,3 +7,4 @@ id	kind	job	request	decision
 2026-12-04-03	decision	f1	docs/requests/F1_ADMISSIBLE_FAMILY.md	docs/requests/decisions/2026-12-04-03_f1_F1.0.md
 2026-12-04-04	decision	o1	docs/requests/O1_NOTCH_TIP_J.md	docs/requests/decisions/2026-12-04-04_o1_resume.md
 2026-12-04-05	maint	-	docs/requests/R5_D43_MAINTENANCE.md	-
+2026-12-04-06	decision	o1	docs/requests/O1_NOTCH_TIP_J.md	docs/requests/decisions/2026-12-04-06_o1_partA.md
