@@ -19,6 +19,18 @@ scientific authority. You automate implementation and computation; you never dec
 - Dependencies in WORKFLOW must be met. Work only in the job's worktree and branch
   (`tools/sync/negishi_start.sh`), never in the main clone.
 
+## 0b. Shell command forms (D44; headless sessions run in dontAsk, refusals are silent)
+- One simple command per Bash call; absolute paths instead of `cd … &&`; no command substitution
+  (`$(…)`, backticks), no shell variables (`R=…; ls $R`), no `until`/`for` loops.
+- Python: `uv run --locked --extra fe python <absolute path to script>` and
+  `uv run --locked --extra fe pytest …` (a `timeout N` prefix is fine). Not allowed (tested R6):
+  `.venv/bin/python` (relative or absolute), environment-variable prefixes (`PYTHONPATH=… python3`,
+  `UV_CACHE_DIR=… uv …`) and `env …`. Plain `python3` is the system 3.6.8: stdlib-only scripts only.
+- Write scripts and files with the Write tool, not shell redirection (`cat > f`, `> /tmp/…` are
+  refused). Never use /tmp: put ad-hoc scripts under the job's scratch root in `tslid_runs/`.
+- A refused command is not a missing capability: retry once in a simpler form from this list and
+  report the refusal verbatim; never conclude "Python/Bash is blocked" from one refusal.
+
 ## 1. Plan
 Write `results/inverse/<job>/PLAN.md`: the question; the sub-steps; per sub-step the physical
 expectation [H], the V1/V2/V3 evidence you will produce, the runs and their cost estimate; the files

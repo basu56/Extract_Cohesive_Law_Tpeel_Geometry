@@ -673,3 +673,31 @@ Execution notes (Claude Code, R5, 2026-12-04):
   is not equivalent: the rebuilt deck also requests ALLCD in the history output (added by c6925f3
   after the pz map was built at 55858b6); output request only, solver settings match. pz-map n_inc
   400 is traced to the stored deck metadata, not to its README.
+
+## 2026-12-05 — D44: Interactive maintenance (R6)
+D44: (a) physics-reviewer writes recomputation scripts under tslid_runs/review/ and uses simple
+commands (completes D43 item 2; no new permissions unless tested necessary); (a2) job agents run
+Python with simple single commands, permissions extended only where tested necessary; (b) specimen
+design L = 75 mm, synthetic study L = 76.2 mm, no reruns (resolves D41 item 6).
+Status: agreed.
+Execution notes (Claude Code, R6, 2026-12-05):
+- (a) Test (headless `claude -p`, dispatcher flags): with the new reviewer instructions alone, the
+  reviewer could `mkdir` but every way of writing the script through Bash was refused
+  (`cat > …/x.py <<'EOF'`, `printf … > …/x.py`: dontAsk refuses output redirection) and the reviewer
+  has no file-writing tool. Fix: the Write tool was added to the reviewer's tool list
+  (`.claude/agents/physics-reviewer.md`); `Write(*)` was already allowed, so `.claude/settings.json`
+  is unchanged. The instructions restrict its Write use to tslid_runs/review/<job>/. Retest:
+  mkdir, Write, `python3 …/review/r6test/x.py` → output `200.0` / `3`, no refusals. Test directory deleted.
+- (a2) Refused forms found in the O1 transcripts (2026-12-04): `timeout 90 .venv/bin/python -c …`
+  (also after `cd … &&`), `cd /tmp; timeout 120 /…/tslid-o1/.venv/bin/python -I -c …`,
+  `timeout 600 env UV_CACHE_DIR=… /home/basu56/.local/bin/uv run --locked --extra fe python
+  scripts/inverse/o1_analyze.py …`, /tmp heredoc scripts, `R=…; ls $R …`, `until …; do sleep; done`.
+  Headless test in the o1 worktree: allowed `python3 <abs script>`, `uv run --locked --extra fe
+  python <script>|-c …`, `uv run … pytest`, `cd … && uv run …`, `timeout 600 uv run …`, heredoc
+  `python3 - <<…`, multi-line `python3 -c`; refused `timeout 90 .venv/bin/python …`,
+  `/…/.venv/bin/python …`, `PYTHONPATH=… python3 …`, `env UV_CACHE_DIR=… uv …`,
+  `UV_CACHE_DIR=… uv …`. uv needs no UV_CACHE_DIR. Plain `python3` is the system 3.6.8.
+  Fix: rule §0b in `.claude/commands/run-task.md` (forms above); no allow rules added. Retest of the
+  O1 operations rewritten in the allowed forms (npz load, numpy import with -I, analysis-script
+  parse, reviewer-style csv recomputation from tslid_runs/review/, log tail, sacct): 9/9 allowed.
+- (b) ASSUMPTIONS A3 updated (D41 item 6 resolved).

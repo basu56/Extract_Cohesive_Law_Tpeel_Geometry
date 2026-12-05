@@ -1,12 +1,15 @@
 # Project status (handoff page)
 
-_Last updated: 2026-12-04 (R5/D43 maintenance; before that I1a merged, see the last update section) by Claude Code. Overwrite this page each session._
+_Last updated: 2026-12-05 (R6/D44 interactive maintenance; R5/D43 before; I1a merged, see the last update section) by Claude Code. Overwrite this page each session._
 
-**R5 (D43), 2026-12-04:** dispatcher lock fixed and tested; Phase-0 scripts pass their original
-settings; WORKFLOW request kinds; D33 item 5; D43. **Open: step 2 (physics-reviewer /tmp
-recomputation) was refused headless — `.claude/settings.json` must be edited in an interactive
-session** (details in D43 and `docs/sessions/2026-12-04_code_R5.md`). Until then reviewers cannot
-write /tmp scripts and must avoid `$(…)` in Bash commands.
+**R6 (D44), 2026-12-05:** R5 tagged `checkpoint/R5`. Reviewer recomputation now works headless:
+the physics-reviewer has the Write tool and writes scripts only under `tslid_runs/review/<job>/`
+(tested: mkdir → Write → `python3 …` ran, no refusals); `.claude/settings.json` unchanged. Job
+agents: `/run-task` §0b lists the allowed command forms (`uv run --locked --extra fe python|pytest`,
+no `.venv/bin/python`, no env-var prefixes, no `$(…)`, Write tool instead of redirection, no /tmp);
+tested in the o1 worktree. A3: model L = 76.2 mm, specimen design L = 75 mm, no reruns (D41 item 6
+resolved). **Note:** agents read `.claude/agents` and `.claude/commands` from their own worktree, so
+f1/o1/i1 get the fixes only after they rebase on (or merge) main ≥ checkpoint/R6.
 
 ## Direction (D38)
 
