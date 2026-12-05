@@ -67,7 +67,7 @@ def c_el(cal, th):
     return np.interp(th, cal["theta"], cal["c"])            # theta1 < 0; table covers 0 .. -0.115 rad
 
 
-def analyse(root, job, cal):
+def analyse(root, job, cal, abq_dir=None):
     d = os.path.join(root, "laws")
     r = read(os.path.join(d, f"{job}_o1.csv"))
     meta = json.load(open(os.path.join(d, f"{job}_o1_meta.json")))
@@ -153,7 +153,64 @@ def analyse(root, job, cal):
         out[f"dstar995_{name}_over_df"] = first_cross(r["tip_dm"], np.where(win, J, -np.inf), 0.995 * Gc) / df
     out["dn995_bnd_over_df"] = first_cross(r["tip_dn"], np.where(win, Jb, -np.inf), 0.995 * Gc) / df
     out["jump995_bnd_over_df"] = first_cross(r["tip_jump_y"], np.where(win, Jb, -np.inf), 0.995 * Gc) / df
-    return out, dict(r=r, Jb=Jb, Jt=Jt, Jm=Jm, win=win, law=(K0, sigc, Gc, alpha), df=df)
+    # option C (decision 2026-12-04-06): jump decomposition, same window and mask as item 3
+    jp = os.path.join(d, f"{job}_o1_jdec.csv")
+    if os.path.exists(jp):
+        j = read(jp)
+        if len(j["jx"]) != len(r["P"]):
+            raise SystemExit(f"{job}: jdec rows differ")
+        out["C_jump_vs_csv"] = float(max(np.abs(j["jx"] - r["tip_jump_x"]).max(), np.abs(j["jy"] - r["tip_jump_y"]).max()))
+        out["C_seg_identity"] = float(max(np.abs(j["s_seg"] - r["tip_ds"]).max(), np.abs(j["n_seg"] - r["tip_dn"]).max()))
+        for e in ("ad", "face"):
+            ratio = np.abs(j["s_" + e] / np.where(ok, j["n_" + e], 1.0))
+            dev = np.abs(j["s_" + e] - r["tip_ds"]) / np.where(ok, r["tip_dn"], 1.0)
+            out[f"C_mix_{e}_pre"] = float(ratio[pre].max()) if pre.any() else np.nan
+            out[f"C_mix_{e}_post"] = float(ratio[post].max()) if post.any() else np.nan
+            out[f"C_dev_{e}_max"] = float(dev[ok].max()) if ok.any() else np.nan
+        kin = (0.4 * j["phi_ad"]) / np.where(ok, -r["tip_jump_x"], 1.0)
+        out["C_kinfrac_ad_median"] = float(np.median(kin[ok])) if ok.any() else np.nan
+        out["C_phi_ad_minus_seg_max"] = float(np.abs(j["phi_ad"] - j["phi_seg"])[ok].max()) if ok.any() else np.nan
+        out["C_phi_seg_range"] = f"{j['phi_seg'][win].min():.4g}..{j['phi_seg'][win].max():.4g}"
+        lf = r["P"] > 0.2 * Ppk
+        out["loadface_flux_rel_max"] = float(np.abs(j["flux_load"] / r["PsW"] - 1)[lf & win].max())
+    # A3: ABAQUS truth, measurables (decision 2026-12-04-06; PLAN addendum)
+    if abq_dir:
+        ap = os.path.join(abq_dir, f"{job}_abq.csv")
+        if os.path.exists(ap):
+            out.update(abq_compare(read(ap), r, win, W, d0))
+        else:
+            out["abq_missing"] = True
+    return out, dict(r=r, Jb=Jb, Jt=Jt, Jm=Jm, win=win, law=(K0, sigc, Gc, alpha), df=df, d0=d0)
+
+
+def abq_compare(a, r, win, W, d0):
+    """A3: tslid record interpolated in time onto the ABAQUS frames inside the window (t <= window end).
+    Metric max |diff| / max |value| (relative to the ABAQUS window maximum).  ip1 is the a0 node of the first
+    COH2D4 element (nodal integration)."""
+    tend = r["time"][win][-1]
+    k = (a["time"] <= tend) & (a["time"] > 0) & np.isfinite(a["eLE22_ip1"])
+    t = a["time"][k]
+    ip = lambda key: np.interp(t, r["time"], r[key])                               # noqa: E731
+    o = {"abq_frames_win": int(k.sum())}
+
+    def rel(x_abq, x_ts, name, scale=None):
+        s = np.abs(x_abq).max() if scale is None else scale
+        o["A3_" + name] = float(np.abs(x_abq - x_ts).max() / s)
+    rel(a["P"][k], ip("P"), "P")
+    rel(a["UR3"][k], ip("theta1"), "theta1")
+    rel(a["th_face"][k], a["UR3"][k], "thface_vs_UR3")
+    rel(a["eLE22_ip1"][k], ip("tip_dn"), "dn")
+    rel(np.log1p(ip("tip_dn")), a["eLE22_ip1"][k], "dn_if_LE_is_log")
+    rel(a["eLE12_ip1"][k], ip("tip_ds"), "ds_over_dnmax", scale=np.abs(a["eLE22_ip1"][k]).max())
+    rel(a["jx"][k], ip("tip_jump_x"), "jx")
+    rel(a["jy"][k], ip("tip_jump_y"), "jy")
+    rel(-a["P"][k] * np.sin(a["UR3"][k]) / W, ip("PsW"), "PsW")
+    rel(a["sS22_ip1"][k], ip("tip_tn"), "tn")
+    dnk = a["eLE22_ip1"][k]
+    m = dnk > 0.1 * d0                                                              # same mask as item 3
+    o["A3_abq_jump_mix_max"] = float(np.abs(a["jx"][k][m] / a["jy"][k][m]).max()) if m.any() else np.nan
+    o["A3_abq_coh_mix_max"] = float(np.abs(a["eLE12_ip1"][k][m] / dnk[m]).max()) if m.any() else np.nan
+    return o
 
 
 def figure(curves, path):
@@ -182,12 +239,16 @@ def figure(curves, path):
         ax.plot(1e3 * dm[keep], c["Jb"][keep] / Gc, ls="none", marker="o", ms=4.2, mfc="white", mec=col, mew=0.8, zorder=3)
         ax.plot(1e3 * dm[keep], c["Jm"][keep] / Gc, ls="none", marker="x", ms=3.6, mec=col, mew=0.7, zorder=2)
         j = np.argmin(np.abs(dd - 0.55 * c["df"]))
-        ax.annotate(lab, (1e3 * dd[j], work_density(dd[j], K0, sigc, Gc, alpha) / Gc), xytext=(6, -10),
-                    textcoords="offset points", color=col, fontsize=8.5)
-    ax.plot([], [], ls="-", color="0.3", lw=1.4, label=r"law: $\int_0^{\delta^*}\sigma\,d\delta$")
-    ax.plot([], [], ls="none", marker="o", mfc="white", mec="0.3", label=r"$J$ from the boundary (EDI, sim.)")
-    ax.plot([], [], ls="none", marker="x", mec="0.3", label=r"$J = -(P/W)\sin\theta_1 + c(\theta_1)P^2$")
-    ax.set_xlabel(r"opening at the notch tip $\delta^*$ (µm)")
+        lab2 = lab + "\n" + r"$\delta_0$ %.1f, $\delta_c=\delta_f$ %.0f µm" % (1e3 * c["d0"], 1e3 * c["df"])
+        ax.annotate(lab2, (1e3 * dd[j], work_density(dd[j], K0, sigc, Gc, alpha) / Gc), xytext=(6, -18),
+                    textcoords="offset points", color=col, fontsize=7.5)
+        ax.axvline(1e3 * c["df"], color=col, ls=ls, lw=0.6, alpha=0.6, zorder=0)
+    ax.plot([], [], ls="-", color="0.3", lw=1.4, label=r"law: $\Phi(\delta^*)=\int_0^{\delta^*}\sigma\,d\delta$ (known law)")
+    ax.plot([], [], ls="none", marker="o", mfc="white", mec="0.3", label=r"$J$ from the boundary (EDI; simulation-only)")
+    ax.plot([], [], ls="none", marker="x", mec="0.3",
+            label=r"$-(P/W)\sin\theta_1 + c_{el}(\theta_1)P^2$ (model-based elastic calibration)")
+    ax.set_title(r"T-peel, $a_0$ = 18 mm, tslid.fe, D26 window; thin lines: $\delta_f$", fontsize=8)
+    ax.set_xlabel(r"cohesive separation at the notch tip $\delta_m^*(a_0)$ (µm)")
     ax.set_ylabel(r"$J/G_c$")
     ax.set_ylim(0, 1.1)
     ax.set_xlim(0, None)
@@ -202,13 +263,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("root")
     ap.add_argument("res")
+    ap.add_argument("--abq", default=None, help="directory of <job>_abq.csv (A3)")
     a = ap.parse_args()
     os.makedirs(a.res, exist_ok=True)
     cal = calibration(a.root)
     rows, curves = [], {}
     for job in LAWS:
         try:
-            o, c = analyse(a.root, job, cal)
+            o, c = analyse(a.root, job, cal, a.abq)
         except FileNotFoundError as e:
             print(f"{job}: missing ({e})")
             continue
