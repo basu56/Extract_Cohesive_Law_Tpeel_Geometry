@@ -10,7 +10,8 @@ peak traction (not on individual parameters). See `docs/IDENTIFICATION_STRATEGY.
 
 ## Pending approvals
 
-- (none open) — f1/F1.0 answered 2026-12-04: Option A + F1 α ∈ [−10, 20] (`docs/requests/decisions/2026-12-04-03_f1_F1.0.md`; to D39 at merge)
+- **f1/F1.1 (2026-12-06): profile budget.** 47126381: 30/60 points done, 158 core-h used; finishing the grid ≈ 270 > 250 limit. Options A (budget ↑) / B (stop each chain past r* > 1e-2, recommended) / C. `results/inverse/F1_family/APPROVAL_REQUEST.md`
+- (answered) f1/F1.0 answered 2026-12-04: Option A + F1 α ∈ [−10, 20] (`docs/requests/decisions/2026-12-04-03_f1_F1.0.md`; to D39 at merge)
 
 ## Where we are
 
